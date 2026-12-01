@@ -19,9 +19,9 @@
 <body>
     <header class="docs-help">
         <h1>API E-1: e-Faktur dan pajak proyek</h1>
-        <p>11 operasi API untuk faktur, rekap, pembayaran, ekspor, dan ringkasan pajak.</p>
-        <p>Gunakan <strong>Authorize</strong> untuk memasukkan token F-1 tanpa awalan Bearer, lalu pilih <strong>Try it out</strong>. Permintaan tulis mengubah data pada server yang dipilih.</p>
-        <p><a href="{{ route('docs.openapi', absolute: false) }}">Unduh kontrak OpenAPI</a>. Petunjuk login lokal tersedia di <code>docs/api/POSTMAN.md</code>.</p>
+        <p>Untuk profil <code>composer integration</code>, buka <strong>Autentikasi</strong> dan gunakan <strong>Try it out</strong> pada <code>POST /api/auth/f1/login</code> dengan akun F-1.</p>
+        <p>Salin <code>data.accessToken</code> ke <strong>Authorize</strong> tanpa awalan <code>Bearer</code> sebelum mencoba API bisnis. Permintaan tulis mengubah data pada server yang dipilih.</p>
+        <p><a href="{{ route('docs.openapi', absolute: false) }}">Unduh kontrak OpenAPI</a>. Untuk login tiruan lokal, ikuti <code>docs/api/POSTMAN.md</code>.</p>
     </header>
     <main id="swagger-ui" aria-label="Dokumentasi dan pengujian API">
         <p class="docs-status" role="status">Memuat Swagger UI...</p>

@@ -74,8 +74,8 @@ Runner konkurensi lama tersimpan di `docs/arsip/integrasi-lama/test-recap-concur
 |---|---|---|
 | 200 | — | accessToken, tokenType, expiresIn, accountId, roleCode; Cache-Control no-store. |
 | 400 | INVALID_LOGIN | Input email/username atau password tidak valid. |
-| 401 | INVALID_CREDENTIALS | F-1 menolak kredensial. |
-| 403 | F1_ACCOUNT_BLOCKED | Login F-1 menolak akun terkunci/nonaktif. |
+| 401 | INVALID_CREDENTIALS / UNAUTHORIZED | F-1 menolak kredensial atau identitas akun tidak sah saat diperiksa ulang. |
+| 403 | F1_ACCOUNT_BLOCKED / FORBIDDEN | F-1 menolak login akun terkunci/nonaktif atau menolak akses saat pemeriksaan status akun. |
 | 404 | NOT_FOUND | Login F-1 E-1 tidak diaktifkan. |
 | 429 | TOO_MANY_REQUESTS | Batas 10 percobaan per menit/IP di E-1. |
 | 502 | F1_INVALID_TOKEN / F1_INVALID_RESPONSE | Token, identitas, atau struktur respons upstream tidak valid. |
@@ -83,7 +83,7 @@ Runner konkurensi lama tersimpan di `docs/arsip/integrasi-lama/test-recap-concur
 
 Pada API bisnis, token tidak sah 401 UNAUTHORIZED; peran/status ditolak 403 FORBIDDEN; pemeriksaan akun upstream tidak valid 502 F1_INVALID_RESPONSE; F-1 tidak tersedia 503 F1_UNAVAILABLE; D-2 tidak tersedia 503 D2_UNAVAILABLE. Invoice hilang 404 INVOICE_NOT_FOUND. Semua memakai amplop Error E-1.
 
-OpenAPI E-1 diperbarui **0.2.0 → 0.2.1**, tetap 11 operasi bisnis. Respons 502/503 pemeriksaan F-1 dan enum error ditambahkan. Login pendukung didokumentasikan di sini; [referensi respons bisnis](../api/RESPON_API.md) dihasilkan ulang. Dokumen/kontrak sumber Pertemuan 1–5 tidak diubah, dan perubahan ini belum diklaim disepakati pasangan.
+OpenAPI tetap memuat 11 operasi bisnis E-1. Login F-1 adalah endpoint pendukung terpisah di grup **Autentikasi** pada [Swagger E-1](http://127.0.0.1:8087/docs). Jalankan login di sana, lalu masukkan `data.accessToken` ke **Authorize** tanpa awalan `Bearer` untuk mencoba operasi bisnis. Lihat juga [referensi respons](../api/RESPON_API.md).
 
 ## Batas bukti dan observasi
 

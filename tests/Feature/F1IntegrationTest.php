@@ -58,9 +58,10 @@ class F1IntegrationTest extends TestCase
                 'accountId' => self::ACCOUNT, 'roleCode' => 'ADMIN', 'status' => 'active',
             ]),
         ]);
-        $this->login()->assertOk()->assertJsonPath('data.accessToken', $data['accessToken'])
+        $response = $this->login()->assertOk()->assertJsonPath('data.accessToken', $data['accessToken'])
             ->assertJsonPath('data.accountId', self::ACCOUNT)->assertJsonMissingPath('data.password')
             ->assertHeader('Cache-Control', 'no-store, private');
+        $this->assertSame([], (new OpenApiContract)->validateResponse('loginF1', 200, json_decode($response->getContent())));
         $this->getJson('/api/v1/tax-invoices', ['Authorization' => 'Bearer '.$data['accessToken']])->assertOk();
         Http::assertSent(fn ($request) => $request->url() === self::BASE.'/auth/login'
             && $request['emailOrUsername'] === 'super.admin' && $request['password'] === 'local-test-password');
@@ -101,8 +102,9 @@ class F1IntegrationTest extends TestCase
     public function test_kesalahan_f1_dipetakan_tanpa_meneruskan_body_atau_rahasia(int $upstream, int $status, string $code): void
     {
         Http::fake([self::BASE.'/*' => Http::response(['password' => 'secret-upstream'], $upstream)]);
-        $this->login()->assertStatus($status)->assertJsonPath('errorCode', $code)->assertJsonPath('data', null)
+        $response = $this->login()->assertStatus($status)->assertJsonPath('errorCode', $code)->assertJsonPath('data', null)
             ->assertDontSee('secret-upstream');
+        $this->assertSame([], (new OpenApiContract)->validateResponse('loginF1', $status, json_decode($response->getContent())));
         Http::assertSentCount(1);
     }
 

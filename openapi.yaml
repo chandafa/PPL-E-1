@@ -4,18 +4,187 @@ info:
   version: "0.2.1"
   contact:
     name: "Kelompok 1 / Kelas E (E-1): Pencatatan e-Faktur dan pajak proyek"
-  description: "Kontrak E-1 dengan aturan rekap Rancangan Antarmuka v0.2: NORMAL dan REPLACEMENT keluaran yang masih aktif dihitung; CANCELLED dan faktur asal terganti tidak dihitung. Aturan ini menggantikan pengecualian REPLACEMENT pada audit 2026-10-16 sesuai keputusan implementasi UI. Nominal JSON string decimal tanpa pemisah ribuan. type/vendorName merupakan field tambahan skema data yang didokumentasikan; belum membuka API faktur masukan. Kesepakatan lintas kelompok tetap menunggu review. Kontrak API modul pencatatan e-Faktur dan pajak proyek, Kelompok 1 / Kelas E. Memuat 11 operasi API-KE01-01 sampai API-KE01-11; satu operasi (API-KE01-10) dibaca modul lain termasuk E-2, sisanya dipakai antarmuka web E-1. Rujukan: Daftar Kontrak API (04), Spesifikasi Fitur Minimum (01), Rancangan Antarmuka (02), Skema Data Awal (03). Path, field, enum, dan kode kesalahan berstatus usulan sampai ditinjau kelompok konsumen. Kesalahan umum di luar daftar per operasi memakai bentuk Error yang sama: 404 NOT_FOUND (rute tidak dikenal), 405 METHOD_NOT_ALLOWED, 413 PAYLOAD_TOO_LARGE, 500 INTERNAL_ERROR."
+  description: "Kontrak E-1 dengan aturan rekap Rancangan Antarmuka v0.2: NORMAL dan REPLACEMENT keluaran yang masih aktif dihitung; CANCELLED dan faktur asal terganti tidak dihitung. Aturan ini menggantikan pengecualian REPLACEMENT pada audit 2026-10-16 sesuai keputusan implementasi UI. Nominal JSON string decimal tanpa pemisah ribuan. type/vendorName merupakan field tambahan skema data yang didokumentasikan; belum membuka API faktur masukan. Kesepakatan lintas kelompok tetap menunggu review. Kontrak API modul pencatatan e-Faktur dan pajak proyek, Kelompok 1 / Kelas E. Memuat 11 operasi bisnis API-KE01-01 sampai API-KE01-11; satu operasi (API-KE01-10) dibaca modul lain termasuk E-2, sisanya dipakai antarmuka web E-1. Login F-1 didokumentasikan sebagai endpoint pendukung integrasi. Rujukan: Daftar Kontrak API (04), Spesifikasi Fitur Minimum (01), Rancangan Antarmuka (02), Skema Data Awal (03). Path, field, enum, dan kode kesalahan berstatus usulan sampai ditinjau kelompok konsumen. Kesalahan umum di luar daftar per operasi memakai bentuk Error yang sama: 404 NOT_FOUND (rute tidak dikenal), 405 METHOD_NOT_ALLOWED, 413 PAYLOAD_TOO_LARGE, 500 INTERNAL_ERROR."
 servers:
   - url: /
-    description: Lingkungan uji lokal Laravel (composer serve)
+    description: Server E-1 yang menyajikan Swagger (composer integration run atau composer serve)
 security:
   - bearerAuth: []
 tags:
+  - name: Autentikasi
+    description: Login F-1 untuk memperoleh token sebelum mencoba API bisnis E-1.
   - name: Faktur dan pembayaran
     description: "Operasi antarmuka web E-1 (internal): faktur, riwayat, rekap, pembayaran, ekspor."
   - name: Ringkasan pajak
     description: Data agregat pajak per masa pajak untuk modul lain; tanpa dokumen, rincian faktur, atau lampiran.
 paths:
+  /api/auth/f1/login:
+    post:
+      operationId: loginF1
+      tags:
+        - Autentikasi
+      summary: Login melalui F-1
+      description: >-
+        Endpoint pendukung yang aktif ketika F1_API_ENABLED=true, seperti pada
+        profil composer integration. Gunakan akun F-1, lalu masukkan data.accessToken
+        ke Authorize tanpa awalan Bearer untuk mencoba API bisnis.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - emailOrUsername
+                - password
+              properties:
+                emailOrUsername:
+                  type: string
+                  minLength: 1
+                  maxLength: 254
+                  examples:
+                    - super.admin
+                password:
+                  type: string
+                  format: password
+                  minLength: 1
+                  maxLength: 1024
+                  description: Kata sandi akun F-1.
+      responses:
+        "200":
+          description: Login melalui F-1 berhasil
+          headers:
+            Cache-Control:
+              description: Respons login tidak boleh disimpan dalam cache.
+              schema:
+                type: string
+                examples:
+                  - "no-store, private"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/F1LoginResponse"
+              examples:
+                sukses:
+                  value:
+                    code: "200"
+                    message: Login melalui F-1 berhasil
+                    data:
+                      accessToken: "<token-F-1>"
+                      tokenType: Bearer
+                      expiresIn: 3600
+                      accountId: "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1"
+                      roleCode: ADMIN
+        "400":
+          description: Email/username atau kata sandi tidak valid.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                INVALID_LOGIN:
+                  value:
+                    code: "400"
+                    message: Email/username dan kata sandi wajib diisi dengan benar
+                    data: null
+                    errorCode: INVALID_LOGIN
+        "401":
+          description: Kredensial salah atau identitas akun tidak sah saat diperiksa ulang.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                INVALID_CREDENTIALS:
+                  value:
+                    code: "401"
+                    message: Email/username atau kata sandi salah
+                    data: null
+                    errorCode: INVALID_CREDENTIALS
+                UNAUTHORIZED:
+                  value:
+                    code: "401"
+                    message: Identitas akun F-1 tidak sah
+                    data: null
+                    errorCode: UNAUTHORIZED
+        "403":
+          description: Akun ditolak oleh F-1 saat login atau saat pemeriksaan status akun.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                F1_ACCOUNT_BLOCKED:
+                  value:
+                    code: "403"
+                    message: Akun F-1 terkunci atau nonaktif
+                    data: null
+                    errorCode: F1_ACCOUNT_BLOCKED
+                FORBIDDEN:
+                  value:
+                    code: "403"
+                    message: Akses akun F-1 ditolak
+                    data: null
+                    errorCode: FORBIDDEN
+        "404":
+          description: Login F-1 tidak diaktifkan pada server E-1 ini.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                NOT_FOUND:
+                  value:
+                    code: "404"
+                    message: Sumber daya tidak ditemukan
+                    data: null
+                    errorCode: NOT_FOUND
+        "429":
+          description: Batas 10 percobaan login per menit per alamat IP tercapai.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                TOO_MANY_REQUESTS:
+                  value:
+                    code: "429"
+                    message: Terlalu banyak permintaan
+                    data: null
+                    errorCode: TOO_MANY_REQUESTS
+        "502":
+          description: Token atau respons identitas dari F-1 tidak valid.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                F1_INVALID_TOKEN:
+                  value:
+                    code: "502"
+                    message: Token dari F-1 tidak lolos verifikasi E-1
+                    data: null
+                    errorCode: F1_INVALID_TOKEN
+                F1_INVALID_RESPONSE:
+                  value:
+                    code: "502"
+                    message: Respons identitas F-1 tidak sesuai kontrak
+                    data: null
+                    errorCode: F1_INVALID_RESPONSE
+        "503":
+          description: Layanan F-1 tidak tersedia.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                F1_UNAVAILABLE:
+                  value:
+                    code: "503"
+                    message: Layanan F-1 tidak tersedia; coba kembali setelah layanan pulih
+                    data: null
+                    errorCode: F1_UNAVAILABLE
   /api/v1/tax-invoices/extractions:
     post:
       operationId: extractTaxInvoice
@@ -1237,6 +1406,44 @@ components:
                 data: null
                 errorCode: FORBIDDEN
   schemas:
+    F1LoginResponse:
+      type: object
+      required:
+        - code
+        - message
+        - data
+      properties:
+        code:
+          type: string
+          const: "200"
+        message:
+          type: string
+        data:
+          type: object
+          required:
+            - accessToken
+            - tokenType
+            - expiresIn
+            - accountId
+            - roleCode
+          properties:
+            accessToken:
+              type: string
+              minLength: 1
+              description: JWT yang diterbitkan F-1.
+            tokenType:
+              type: string
+              const: Bearer
+            expiresIn:
+              type: integer
+              minimum: 1
+              description: Masa berlaku token, dalam detik.
+            accountId:
+              type: string
+              minLength: 1
+            roleCode:
+              type: string
+              minLength: 1
     Money:
       type: string
       pattern: ^[0-9]{1,16}\.[0-9]{2}$
@@ -2163,6 +2370,10 @@ components:
             - INVALID_PROJECT_ID
             - TAX_PAYMENT_NOT_FOUND
             - INVALID_INVOICE_ID
+            - INVALID_LOGIN
+            - INVALID_CREDENTIALS
+            - F1_ACCOUNT_BLOCKED
+            - F1_INVALID_TOKEN
             - D2_UNAVAILABLE
             - F1_UNAVAILABLE
             - F1_INVALID_RESPONSE

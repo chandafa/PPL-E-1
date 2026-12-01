@@ -13,13 +13,177 @@ Keputusan demo lokal dan penyelarasan terhadap PDF spesifikasi/kontrak dijelaska
 - Nominal JSON string decimal tanpa pemisah ribuan, misalnya `11000000.00`. Nilai uang tidak dikirim sebagai float.
 - Tanggal `YYYY-MM-DD`, masa pajak `YYYY-MM`, waktu ISO 8601 UTC. PDF maksimum 5 MiB per berkas.
 - ID UUID pada contoh adalah fiktif; gunakan ID dari hasil penyimpanan saat menguji.
-- Token F-1 wajib: tanpa token/tidak sah = 401, peran ditolak = 403.
+- Token F-1 wajib untuk API bisnis: tanpa token/tidak sah = 401, peran ditolak = 403. Endpoint login tidak memerlukan token.
 - `type` dan `vendorName` merupakan field tambahan yang sudah didokumentasikan. API pembuatan hanya menghasilkan `OUTGOING`. URI `/files/tax/...` adalah referensi penyimpanan privat, belum endpoint unduh publik.
 - Rancangan UI v0.2: NORMAL dan REPLACEMENT keluaran aktif dihitung. CANCELLED dan asal terganti tetap terlihat dengan `isCounted:false`.
 - `status` pembayaran adalah satu catatan; `paymentStatus` adalah seluruh masa pajak. Satu Draft saja membuat rekap INCOMPLETE. Filter proyek tidak mengubah lingkup status pembayaran.
 - `paymentDifference` = jumlah setor seluruh catatan periode, termasuk Draft, dikurangi total PPN. Kompensasi otomatis belum dibuat (Q-24).
 
 Kesalahan umum di seluruh API: 404 `NOT_FOUND` (rute), 405 `METHOD_NOT_ALLOWED`, 413 `PAYLOAD_TOO_LARGE`, 500 `INTERNAL_ERROR` (termasuk gagal menyimpan PDF). Handler juga menggunakan 400 `VALIDATION_ERROR`, 429 `TOO_MANY_REQUESTS`, atau `HTTP_ERROR` untuk kesalahan framework yang relevan. Respons gagal tidak memuat rincian exception atau kredensial.
+
+## Login melalui F-1
+
+`POST /api/auth/f1/login`
+
+Endpoint pendukung yang aktif ketika F1_API_ENABLED=true, seperti pada profil composer integration. Gunakan akun F-1, lalu masukkan data.accessToken ke Authorize tanpa awalan Bearer untuk mencoba API bisnis.
+
+### HTTP 200
+
+Login melalui F-1 berhasil
+
+**sukses**
+
+```json
+{
+    "code": "200",
+    "message": "Login melalui F-1 berhasil",
+    "data": {
+        "accessToken": "<token-F-1>",
+        "tokenType": "Bearer",
+        "expiresIn": 3600,
+        "accountId": "01929b4a-6e2a-7b3f-8c71-0ab4e3d9f2a1",
+        "roleCode": "ADMIN"
+    }
+}
+```
+
+### HTTP 400
+
+Email/username atau kata sandi tidak valid.
+
+**INVALID_LOGIN**
+
+```json
+{
+    "code": "400",
+    "message": "Email/username dan kata sandi wajib diisi dengan benar",
+    "data": null,
+    "errorCode": "INVALID_LOGIN"
+}
+```
+
+### HTTP 401
+
+Kredensial salah atau identitas akun tidak sah saat diperiksa ulang.
+
+**INVALID_CREDENTIALS**
+
+```json
+{
+    "code": "401",
+    "message": "Email/username atau kata sandi salah",
+    "data": null,
+    "errorCode": "INVALID_CREDENTIALS"
+}
+```
+
+**UNAUTHORIZED**
+
+```json
+{
+    "code": "401",
+    "message": "Identitas akun F-1 tidak sah",
+    "data": null,
+    "errorCode": "UNAUTHORIZED"
+}
+```
+
+### HTTP 403
+
+Akun ditolak oleh F-1 saat login atau saat pemeriksaan status akun.
+
+**F1_ACCOUNT_BLOCKED**
+
+```json
+{
+    "code": "403",
+    "message": "Akun F-1 terkunci atau nonaktif",
+    "data": null,
+    "errorCode": "F1_ACCOUNT_BLOCKED"
+}
+```
+
+**FORBIDDEN**
+
+```json
+{
+    "code": "403",
+    "message": "Akses akun F-1 ditolak",
+    "data": null,
+    "errorCode": "FORBIDDEN"
+}
+```
+
+### HTTP 404
+
+Login F-1 tidak diaktifkan pada server E-1 ini.
+
+**NOT_FOUND**
+
+```json
+{
+    "code": "404",
+    "message": "Sumber daya tidak ditemukan",
+    "data": null,
+    "errorCode": "NOT_FOUND"
+}
+```
+
+### HTTP 429
+
+Batas 10 percobaan login per menit per alamat IP tercapai.
+
+**TOO_MANY_REQUESTS**
+
+```json
+{
+    "code": "429",
+    "message": "Terlalu banyak permintaan",
+    "data": null,
+    "errorCode": "TOO_MANY_REQUESTS"
+}
+```
+
+### HTTP 502
+
+Token atau respons identitas dari F-1 tidak valid.
+
+**F1_INVALID_TOKEN**
+
+```json
+{
+    "code": "502",
+    "message": "Token dari F-1 tidak lolos verifikasi E-1",
+    "data": null,
+    "errorCode": "F1_INVALID_TOKEN"
+}
+```
+
+**F1_INVALID_RESPONSE**
+
+```json
+{
+    "code": "502",
+    "message": "Respons identitas F-1 tidak sesuai kontrak",
+    "data": null,
+    "errorCode": "F1_INVALID_RESPONSE"
+}
+```
+
+### HTTP 503
+
+Layanan F-1 tidak tersedia.
+
+**F1_UNAVAILABLE**
+
+```json
+{
+    "code": "503",
+    "message": "Layanan F-1 tidak tersedia; coba kembali setelah layanan pulih",
+    "data": null,
+    "errorCode": "F1_UNAVAILABLE"
+}
+```
 
 ## API-KE01-01: Pratinjau hasil ekstraksi PDF e-Faktur
 

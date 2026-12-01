@@ -258,7 +258,7 @@ Pratinjau PDF belum menyimpan faktur. Koreksi, pembatalan, dan pencatatan pengga
 
 API-09 memerlukan query `format=xlsx` atau `format=pdf`. API-10 memerlukan `taxPeriod=YYYY-MM`; `projectId` bersifat opsional.
 
-Buka **Swagger UI** untuk melihat parameter, mengunggah PDF, dan mencoba API. Bentuk respons, kode kesalahan, serta langkah pengujian lengkap tersedia dalam dokumentasi berikut.
+Buka **Swagger UI** untuk mencoba API. Pada profil `composer integration`, pilih **Autentikasi → POST /api/auth/f1/login**, login dengan akun F-1, lalu masukkan `data.accessToken` ke **Authorize** tanpa awalan `Bearer`. Bentuk respons dan kode kesalahan tersedia dalam dokumentasi berikut.
 
 ## Dokumentasi lanjutan
 

@@ -1,0 +1,28 @@
+AU-05 — Uji ulang fault-injection audit pembayaran
+Lingkungan: APP_ENV=testing; PostgreSQL; database khusus pengujian.
+Perintah: LOG_CHANNEL=stderr php vendor/bin/phpunit --do-not-cache-result --colors=never --testdox --filter test_gagal_audit tests/Feature/TaxPaymentTest.php
+
+Log aplikasi (pesan exception AU-05 saja, tanpa konteks/stack trace):
+[2026-11-30 13:04:34] testing.ERROR: AU-05 fault-injection: audit pembayaran COMPLETE
+[2026-11-30 13:04:36] testing.ERROR: AU-05 fault-injection: audit pembayaran CREATE
+
+Keluaran PHPUnit (jalur konfigurasi lokal disingkat):
+PHPUnit 12.5.42 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.5.4
+Configuration: phpunit.xml
+
+Time: 00:05.523, Memory: 65.00 MB
+
+Tax Payment (Tests\Feature\TaxPayment)
+ ✔ Gagal audit membatalkan pembayaran rekap dan berkas baru
+ ✔ Gagal audit create tidak menyisakan pembayaran atau berkas
+
+OK (2 tests, 34 assertions)
+{"tool":"phpunit","result":"passed","tests":2,"passed":2,"assertions":34,"duration_ms":5522}
+
+State yang diverifikasi oleh asersi:
+- Fault dipicu setelah INSERT audit, sebelum commit. API mengembalikan 500 INTERNAL_ERROR.
+- CREATE: tidak ada pembayaran atau audit baru; rekap dan berkas tetap seperti sebelum request.
+- COMPLETE: baris pembayaran dan audit sebelumnya tetap utuh; rekap tidak berubah; bukti baru dibersihkan.
+- Request yang sama dikirim ulang, bukan retry otomatis: HTTP 200, pembayaran dan rekap CONFIRMED, berkas tersedia, dan masing-masing perubahan dicatat sekali.

@@ -56,9 +56,9 @@ class OpenApiContractTest extends TestCase
         }
     }
 
-    public function test_dokumen_memuat_sebelas_operasi(): void
+    public function test_dokumen_memuat_operasi_bisnis_dan_login_f1(): void
     {
-        $this->assertEqualsCanonicalizing(array_values(self::OPERATIONS), $this->contract->operationIds());
+        $this->assertEqualsCanonicalizing([...array_values(self::OPERATIONS), 'loginF1'], $this->contract->operationIds());
     }
 
     public function test_nominal_json_decimal_presisi_tanpa_pemisah_ribuan(): void
@@ -90,7 +90,7 @@ class OpenApiContractTest extends TestCase
         $this->assertSame(21, $checked, '11 contoh sukses (kecuali 09 biner) + 11 contoh gagal');
     }
 
-    public function test_respons_nyata_semua_operasi_sesuai_kontrak(): void
+    public function test_respons_nyata_operasi_bisnis_sesuai_kontrak(): void
     {
         $h = $this->auth();
         $pdf = fn (string $name = 'f.pdf') => $this->pdfUpload($this->efakturPdf(['nsfp' => '010.000-26.12345678']), $name);

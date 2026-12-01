@@ -4,12 +4,10 @@ namespace Tests\Feature;
 
 use App\Models\PembayaranPajak;
 use App\Models\RiwayatPerubahanPembayaran;
-use App\Services\Tax\PaymentHistoryRecorder;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Mockery;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -305,35 +303,76 @@ class TaxPaymentTest extends TestCase
     public function test_gagal_audit_membatalkan_pembayaran_rekap_dan_berkas_baru(): void
     {
         $id = $this->draft();
-        $paymentBefore = PembayaranPajak::query()->findOrFail($id)->getAttributes();
+        $payment = PembayaranPajak::query()->findOrFail($id);
+        $paymentBefore = $payment->getAttributes();
+        $auditBefore = $payment->history()->sole();
         $filesBefore = Storage::disk('local')->allFiles();
         $recapBefore = DB::table('rekap_pajak_bulanan')->where('tax_period', '2026-11')->first();
-        $mock = Mockery::mock(PaymentHistoryRecorder::class)->makePartial();
-        $mock->shouldReceive('record')->andThrow(new RuntimeException('Audit gagal'));
-        $this->app->instance(PaymentHistoryRecorder::class, $mock);
+        $this->failNextPaymentAuditWrite();
 
-        $this->patchMultipart(self::URI.'/'.$id, ['ntpn' => 'NTPN-FAIL'], [
+        $complete = fn () => $this->patchMultipart(self::URI.'/'.$id, ['ntpn' => 'NTPN-AU05'], [
             'paymentProofFile' => $this->pdfUpload($this->simplePdf()),
-        ])->assertStatus(500);
+        ]);
+        $complete()->assertStatus(500)->assertJsonPath('errorCode', 'INTERNAL_ERROR');
+        $this->assertSame($auditBefore->getAttributes(), $payment->history()->sole()->getAttributes());
         $this->assertSame($paymentBefore, PembayaranPajak::query()->findOrFail($id)->getAttributes());
         $this->assertEquals($recapBefore, DB::table('rekap_pajak_bulanan')->where('tax_period', '2026-11')->first());
         $this->assertSame($filesBefore, Storage::disk('local')->allFiles());
-        $this->assertDatabaseCount('riwayat_perubahan_pembayaran', 1);
+
+        $complete()->assertOk()
+            ->assertJsonPath('data.taxPaymentId', $id)
+            ->assertJsonPath('data.paymentStatus', 'CONFIRMED');
+        $payment->refresh();
+        $this->assertSame('CONFIRMED', $payment->status);
+        $this->assertSame('NTPN-AU05', $payment->ntpn);
+        Storage::disk('local')->assertExists(substr($payment->payment_proof_uri, strlen('/files/')));
+        $this->assertDatabaseHas('rekap_pajak_bulanan', ['tax_period' => '2026-11', 'payment_status' => 'CONFIRMED']);
+        $history = $payment->history()->get();
+        $this->assertSame(['CREATE', 'COMPLETE'], $history->pluck('action')->all());
+        $this->assertSame($auditBefore->after_snapshot, $history[1]->before_snapshot);
+        $this->assertSame($payment->payment_proof_uri, $history[1]->after_snapshot['paymentProofUri']);
     }
 
     public function test_gagal_audit_create_tidak_menyisakan_pembayaran_atau_berkas(): void
     {
         $filesBefore = Storage::disk('local')->allFiles();
-        $mock = Mockery::mock(PaymentHistoryRecorder::class);
-        $mock->shouldReceive('record')->once()->andThrow(new RuntimeException('Audit gagal'));
-        $this->app->instance(PaymentHistoryRecorder::class, $mock);
-        $this->post(self::URI, $this->payload([
-            'ntpn' => 'NTPN-FAIL', 'paymentProofFile' => $this->pdfUpload($this->simplePdf()),
-        ]), $this->auth())->assertStatus(500);
+        $recapBefore = DB::table('rekap_pajak_bulanan')->where('tax_period', '2026-11')->first();
+        $this->failNextPaymentAuditWrite();
+
+        $create = fn () => $this->post(self::URI, $this->payload([
+            'ntpn' => 'NTPN-AU05', 'paymentProofFile' => $this->pdfUpload($this->simplePdf()),
+        ]), $this->auth());
+        $create()->assertStatus(500)->assertJsonPath('errorCode', 'INTERNAL_ERROR');
         $this->assertDatabaseCount('pembayaran_pajak', 0);
         $this->assertDatabaseCount('riwayat_perubahan_pembayaran', 0);
         $this->assertSame($filesBefore, Storage::disk('local')->allFiles());
-        $this->assertDatabaseHas('rekap_pajak_bulanan', ['tax_period' => '2026-11', 'payment_status' => 'NOT_RECORDED']);
+        $this->assertEquals($recapBefore, DB::table('rekap_pajak_bulanan')->where('tax_period', '2026-11')->first());
+
+        $response = $create()->assertOk()->assertJsonPath('data.status', 'CONFIRMED');
+        $payment = PembayaranPajak::query()->sole();
+        $this->assertSame($payment->tax_payment_id, $response->json('data.taxPaymentId'));
+        $this->assertSame('NTPN-AU05', $payment->ntpn);
+        Storage::disk('local')->assertExists([
+            substr($payment->e_billing_uri, strlen('/files/')),
+            substr($payment->payment_proof_uri, strlen('/files/')),
+        ]);
+        $this->assertDatabaseHas('rekap_pajak_bulanan', ['tax_period' => '2026-11', 'payment_status' => 'CONFIRMED']);
+        $audit = $payment->history()->sole();
+        $this->assertSame('CREATE', $audit->action);
+        $this->assertSame($payment->payment_proof_uri, $audit->after_snapshot['paymentProofUri']);
+    }
+
+    private function failNextPaymentAuditWrite(): void
+    {
+        $pending = true;
+        // Gagal saat INSERT audit sudah terjadi, tetapi transaksi belum commit.
+        RiwayatPerubahanPembayaran::created(static function (RiwayatPerubahanPembayaran $audit) use (&$pending): void {
+            if ($pending) {
+                $pending = false;
+
+                throw new RuntimeException('AU-05 fault-injection: audit pembayaran '.$audit->action);
+            }
+        });
     }
 
     public function test_riwayat_dilindungi_dari_update_dan_delete_di_database(): void
