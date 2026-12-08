@@ -5,6 +5,7 @@ namespace App\Services\Auth;
 use App\Exceptions\ApiException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
@@ -57,6 +58,8 @@ class F1ApiClient
             $identity = $this->currentIdentity($identity, $data['accessToken']);
         }
 
+        Cache::put('f1.username.'.$identity->akunId, $username, max(60, $data['expiresIn']));
+
         return [
             'accessToken' => $data['accessToken'],
             'tokenType' => 'Bearer',
@@ -102,7 +105,8 @@ class F1ApiClient
     /** Profil hanya untuk tampilan; identitas dan hak akses tetap dari token/middleware. */
     public function displayName(F1Identity $identity, string $token): string
     {
-        $fallback = 'Pengguna F-1';
+        $cached = Cache::get('f1.username.'.$identity->akunId);
+        $fallback = is_string($cached) && trim($cached) !== '' ? trim($cached) : 'Pengguna F-1';
         if (! config('e1.f1.api_enabled')) {
             return $fallback;
         }
