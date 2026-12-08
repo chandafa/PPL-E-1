@@ -26,13 +26,13 @@ class Installer
         if (is_file($repo.'/public/build/manifest.json')) {
             return;
         }
-        echo 'Menyiapkan CSS dan JavaScript melalui nvm...'.PHP_EOL;
+        echo 'Menyiapkan CSS dan JavaScript...'.PHP_EOL;
         $command = PHP_OS_FAMILY === 'Linux'
             ? ['bash', 'scripts/integration-node.sh', $repo, 'build']
             : ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'scripts/integration-node.ps1', '-Repository', $repo, '-Build'];
         $this->execute($command, $repo);
         if (! is_file($repo.'/public/build/manifest.json')) {
-            throw new RuntimeException('Build frontend belum menghasilkan manifest. Aktifkan Node melalui nvm, lalu jalankan npm ci dan npm run build.');
+            throw new RuntimeException('Build frontend belum menghasilkan manifest. Pastikan Node.js memadai, lalu jalankan npm ci dan npm run build.');
         }
     }
 
@@ -98,13 +98,18 @@ class Installer
             throw new RuntimeException('Setup integrasi memerlukan APP_ENV=local dan APP_KEY pada .env E-1.');
         }
         $finder = new ExecutableFinder;
-        foreach (array_merge(['git', 'composer'], PHP_OS_FAMILY === 'Linux' ? ['bash', 'setsid', 'nohup'] : ['powershell', 'nvm']) as $tool) {
+        // On Windows, nvm is optional - system-installed Node.js can be used instead
+        $requiredTools = array_merge(['git', 'composer'], PHP_OS_FAMILY === 'Linux' ? ['bash', 'setsid', 'nohup'] : ['powershell']);
+        foreach ($requiredTools as $tool) {
             if ($finder->find($tool) === null) {
                 throw new RuntimeException('Perintah '.$tool.' belum tersedia di PATH.');
             }
         }
-        if (PHP_OS_FAMILY === 'Linux' && (! function_exists('posix_kill') || ! is_file((getenv('NVM_DIR') ?: getenv('HOME').'/.nvm').'/nvm.sh'))) {
-            throw new RuntimeException('Linux memerlukan PHP posix dan nvm pada akun pengguna.');
+        // nvm is required on Linux, but optional on Windows (can use system node instead)
+        if (PHP_OS_FAMILY === 'Linux') {
+            if (! function_exists('posix_kill') || ! is_file((getenv('NVM_DIR') ?: getenv('HOME').'/.nvm').'/nvm.sh')) {
+                throw new RuntimeException('Linux memerlukan PHP posix dan nvm pada akun pengguna.');
+            }
         }
         $this->prepareFrontend($repo);
         foreach ([4100, 8026, 8087] as $port) {
