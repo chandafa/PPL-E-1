@@ -49,7 +49,7 @@ class TaxExportAndSummaryTest extends TestCase
         $this->assertSame('350000000.00', $summary['Total DPP']);
         $this->assertSame('38500000.00', $summary['Total PPN']);
         $this->assertSame('2', (string) $summary['Jumlah faktur dihitung']);
-        $this->assertSame('Belum dicatat', $summary['Status pembayaran']);
+        $this->assertSame('Not Recorded', $summary['Status pembayaran']);
         $this->assertSame('November 2026', $summary['Masa pajak']);
         $this->assertStringContainsString(' WIB', $summary['Dihitung pada']);
 
