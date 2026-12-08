@@ -177,15 +177,15 @@ test('pencatatan PDF, konflik, pembatalan, dan faktur pengganti', async ({ page 
     await expect(page.locator('#invoiceId')).toHaveValue('inv-demo-006');
     await page.locator('#eFakturFile').setInputFiles(resolve('storage/framework/testing/e1-browser-samples/efaktur-inv-demo-006-pengganti.pdf'));
     await page.getByRole('button', { name: 'Simpan Faktur', exact: true }).click();
-    await expect(page.locator('#detail-status')).toContainText('Pengganti');
+    await expect(page.locator('#detail-status')).toContainText('Replacement');
     const originalHref = await page.getByRole('link', { name: 'Buka faktur asal', exact: true }).getAttribute('href');
     await Promise.all([page.waitForURL(`**${originalHref}`), page.getByRole('link', { name: 'Buka faktur asal', exact: true }).click()]);
-    await expect(page.locator('#detail-status')).toContainText('Terganti');
+    await expect(page.locator('#detail-status')).toContainText('Changed');
     await page.getByRole('link', { name: 'Buka faktur pengganti', exact: true }).click();
     await page.getByRole('button', { name: 'Batalkan', exact: true }).click();
     await page.locator('#cancelNote').fill('Pengujian pembatalan melalui UI');
     await page.getByRole('button', { name: 'Ya, Batalkan Faktur' }).click();
-    await expect(page.locator('#detail-status')).toContainText('Dibatalkan');
+    await expect(page.locator('#detail-status')).toContainText('Cancelled');
 });
 
 test('mobile, tablet, keyboard, periode kosong, dan respons akses ditolak', async ({ page }) => {

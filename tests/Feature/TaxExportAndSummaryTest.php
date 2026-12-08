@@ -58,6 +58,7 @@ class TaxExportAndSummaryTest extends TestCase
         $this->assertCount(4, $invoices);   // judul kolom + 3 faktur (termasuk yang dibatalkan)
         $this->assertSame('Dihitung', $invoices[0][9]);
         $this->assertSame('1 November 2026', $invoices[1][1]);
+        $this->assertSame(['Normal', 'Normal', 'Cancelled'], array_column(array_slice($invoices, 1), 5));
         $this->assertSame(['Ya', 'Ya', 'Tidak'], array_column(array_slice($invoices, 1), 9));
         $this->assertGreaterThan($invoiceHeader + 3, array_search('Pembayaran', array_column($rows, 0), true));
         $this->assertContains('Belum ada pembayaran dicatat.', array_column($rows, 0));
@@ -82,7 +83,7 @@ class TaxExportAndSummaryTest extends TestCase
         $this->assertStringContainsString('1 November 2026', $text);
         $this->assertStringContainsString('WIB', $text);
         $this->assertStringContainsString('Rp 38.500.000,00', $text);   // total PPN faktur aktif
-        $this->assertStringContainsString('Dibatalkan', $text);
+        $this->assertStringContainsString('Cancelled', $text);
         $this->assertStringContainsString('010.000-26.00000603', $text);
     }
 

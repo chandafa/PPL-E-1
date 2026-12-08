@@ -514,7 +514,7 @@ paths:
         - name: status
           in: query
           required: false
-          description: NORMAL, REPLACEMENT, atau CANCELLED (label UI Normal, Pengganti, Dibatalkan).
+          description: NORMAL, REPLACEMENT, atau CANCELLED (label UI Normal, Replacement, Cancelled).
           schema:
             $ref: "#/components/schemas/TaxInvoiceStatus"
         - name: page
@@ -1488,7 +1488,7 @@ components:
         - NORMAL
         - REPLACEMENT
         - CANCELLED
-      description: "Status faktur (Q-07). Label UI: Normal, Pengganti, Dibatalkan."
+      description: "Status faktur (Q-07). Label UI: Normal, Replacement, Cancelled."
     RecapPaymentStatus:
       type: string
       enum:
@@ -1735,7 +1735,7 @@ components:
             - string
             - "null"
           format: uuid
-          description: Faktur pengganti; terisi bila faktur ini sudah diganti (label Terganti).
+          description: Faktur pengganti; terisi bila faktur ini sudah diganti (label Changed).
     Pagination:
       type: object
       description: Metadata halaman (rancangan API).

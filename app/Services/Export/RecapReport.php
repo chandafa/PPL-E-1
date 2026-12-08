@@ -80,12 +80,12 @@ final class RecapReport
     public static function invoiceStatusLabel(FakturPajak $f): string
     {
         $label = match ($f->status) {
-            FakturPajak::STATUS_REPLACEMENT => 'Pengganti',
-            FakturPajak::STATUS_CANCELLED => 'Dibatalkan',
+            FakturPajak::STATUS_REPLACEMENT => 'Replacement',
+            FakturPajak::STATUS_CANCELLED => 'Cancelled',
             default => 'Normal',
         };
 
-        return $f->replacedBy !== null && ! $f->isCancelled() ? $label.' (terganti)' : $label;
+        return $f->replacedBy !== null && ! $f->isCancelled() ? $label.' (Changed)' : $label;
     }
 
     public static function paymentStatusLabel(string $status): string

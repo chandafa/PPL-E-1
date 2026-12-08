@@ -33,3 +33,10 @@ test('status pembayaran menampilkan label Confirmed dan Incompleted', () => {
     assert.match(statusBadge('CONFIRMED'), />Confirmed</);
     assert.match(statusBadge('INCOMPLETE'), />Incompleted</);
 });
+
+test('status faktur menampilkan label Normal, Replacement, Cancelled, dan Changed', () => {
+    assert.match(statusBadge('NORMAL'), />Normal</);
+    assert.match(statusBadge('NORMAL', true), />Normal<.*>Changed</);
+    assert.match(statusBadge('REPLACEMENT'), />Replacement</);
+    assert.match(statusBadge('CANCELLED'), />Cancelled</);
+});

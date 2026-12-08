@@ -38,8 +38,9 @@ class OperationalIntegrityTest extends TestCase
         $this->getJson('/api/v1/tax-invoices/'.$replacement['taxInvoiceId'], $this->auth())
             ->assertOk()->assertJsonPath('data.taxInvoice.status', 'REPLACEMENT');
         $text = (new Parser)->parseContent($this->get('/api/v1/tax-recaps/2026-11/export?format=pdf', $this->auth())->getContent())->getText();
-        $this->assertStringContainsString('Pengganti', $text);
-        $this->assertStringNotContainsString('Pengganti (terganti)', $text);
+        $this->assertStringContainsString('Normal (Changed)', $text);
+        $this->assertStringContainsString('Replacement', $text);
+        $this->assertStringNotContainsString('Replacement (Changed)', $text);
     }
 
     public function test_kegagalan_disk_tidak_membuat_faktur_atau_uri_palsu(): void
