@@ -29,7 +29,8 @@ test('tanggal Indonesia memakai bulan lengkap dan konversi WIB melewati perganti
     assert.equal(dateLabel('bukan-tanggal'), 'bukan-tanggal');
 });
 
-test('status pembayaran menampilkan label Confirmed dan Incompleted', () => {
+test('status pembayaran menampilkan label Not Recorded, Confirmed, dan Incompleted', () => {
+    assert.match(statusBadge('NOT_RECORDED'), />Not Recorded</);
     assert.match(statusBadge('CONFIRMED'), />Confirmed</);
     assert.match(statusBadge('INCOMPLETE'), />Incompleted</);
 });

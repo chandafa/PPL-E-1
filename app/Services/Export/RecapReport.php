@@ -98,7 +98,7 @@ final class RecapReport
         return match ($status) {
             RekapPajakBulanan::PAYMENT_CONFIRMED => 'Confirmed',
             RekapPajakBulanan::PAYMENT_INCOMPLETE => 'Incompleted',
-            default => 'Belum dicatat',
+            default => 'Not Recorded',
         };
     }
 }
