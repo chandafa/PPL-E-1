@@ -4,11 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\Invoice;
 use App\Services\Auth\DevTokenIssuer;
-use App\Services\Invoices\IntegrationCatalog;
 use Database\Seeders\ModulD2Seeder;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
-use Mockery;
 use Tests\TestCase;
 
 class DemoInvoiceCatalogTest extends TestCase
@@ -99,16 +97,17 @@ class DemoInvoiceCatalogTest extends TestCase
             ->assertDontSee('id="invoice-context"', false);
     }
 
-    public function test_local_http_integration_lists_source_ids_and_renders_select(): void
+    public function test_local_http_integration_uses_d2_invoice_list_and_renders_select(): void
     {
         config(['e1.d2.driver' => 'http', 'e1.d2.base_url' => 'http://127.0.0.1:8026', 'e1.d2.integration_catalog' => true]);
-        $catalog = Mockery::mock(IntegrationCatalog::class);
-        $catalog->shouldReceive('ids')->once()->andReturn(['new-in-d2']);
-        $this->app->instance(IntegrationCatalog::class, $catalog);
-        Http::fake(['http://127.0.0.1:8026/*' => Http::response(['data' => ['invoiceId' => 'new-in-d2', 'dppAmount' => '55.00']])]);
+        Http::fake(['http://127.0.0.1:8026/*' => Http::response(['status' => 'success', 'data' => [
+            'items' => [['invoiceId' => 'new-in-d2', 'dppAmount' => '55.00', 'ppnAmount' => '6.05']],
+            'totalItems' => 1,
+        ]])]);
         $this->getJson('/api/ui/d2/invoices/all', $this->headers())->assertOk()
             ->assertJsonPath('data.invoices.0.invoiceId', 'new-in-d2')
             ->assertJsonPath('data.invoices.0.dppAmount', '55.00');
+        Http::assertSent(fn ($request) => $request->url() === 'http://127.0.0.1:8026/api/v1/invoices');
         $this->withoutVite()->get('/tax-invoices/create')->assertOk()
             ->assertSee('<select id="invoiceId"', false)->assertSee('id="invoice-context"', false)
             ->assertDontSee('Data dummy D-2');

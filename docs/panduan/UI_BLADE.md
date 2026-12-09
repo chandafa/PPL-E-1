@@ -87,12 +87,15 @@ styling renderer PDF yang sudah ada.
   `FakturPajak::active()`, sama dengan aturan penyimpanan. Faktur pengganti tetap
   memakai invoice asal yang terkunci. Pembatalan pengganti mengaktifkan kembali
   faktur asal; invoice baru muncul kembali bila tidak ada faktur aktif tersisa.
-  Endpoint pendukung UI ini
-  berada di luar 11 API kontrak E-1; driver HTTP tetap memakai ID invoice manual.
+  Endpoint pendukung UI ini berada di luar 11 API kontrak E-1. Pada driver HTTP
+  dengan katalog integrasi, daftar diambil dari `GET /api/v1/invoices` D-2 dan
+  detail pelengkap dari `GET /api/v1/invoices/{invoiceId}`; tanpa katalog
+  integrasi, form tetap memakai input ID invoice manual.
 - Proyek ditampilkan sebagai ID. D-2 saat ini tidak menyediakan nama proyek atau
   data klien; nilai yang tidak tersedia diberi label Belum tersedia.
-- Ringkasan berasal dari tabel invoice D-2 yang di-seed di database E-1. Nilai
-  faktur pajak tetap dibaca dari PDF, bukan disalin dari nilai invoice D-2.
+- Ringkasan mock berasal dari tabel invoice D-2 yang di-seed di database E-1;
+  ringkasan HTTP berasal dari respons daftar/detail D-2. Nilai faktur pajak tetap
+  dibaca dari PDF, bukan disalin dari nilai invoice D-2.
 - Pengganti langsung memakai penyimpanan karena ekstraksi menolak invoice dengan faktur aktif.
 - Referensi PDF tersimpan ditampilkan sebagai teks; API akses berkas belum tersedia.
 - Periode tanpa faktur menampilkan total nol dan menonaktifkan pencatatan pembayaran.

@@ -34,6 +34,7 @@ class RuntimeSetup
             'F1_JWT_ISSUER' => '', 'F1_JWT_AUDIENCE' => '', 'F1_JWT_LEEWAY' => '0',
             'F1_CLAIM_AKUN_ID' => 'accountId', 'F1_CLAIM_ROLE' => 'roleCode', 'E1_DEV_LOGIN' => 'false',
             'D2_DRIVER' => $driver, 'D2_MOCK_DATASET' => 'sqlite', 'D2_BASE_URL' => 'http://127.0.0.1:8026',
+            'D2_INVOICE_LIST_PATH' => '/api/v1/invoices',
             'D2_INVOICE_PATH' => '/api/v1/invoices/{invoiceId}', 'D2_TIMEOUT' => '3',
         ];
         foreach ($settings as $key => $value) {

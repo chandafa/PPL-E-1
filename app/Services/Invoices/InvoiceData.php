@@ -15,6 +15,7 @@ final class InvoiceData
         public readonly ?string $invoiceDate,   // YYYY-MM-DD
         public readonly ?string $dppAmount,
         public readonly ?string $ppnAmount,
+        public readonly ?string $totalAmount,
         public readonly ?string $status,        // TERTAGIH / TERBAYAR (D-2)
         public readonly ?string $projectId,
         public readonly ?string $projectName,

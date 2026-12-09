@@ -21,7 +21,7 @@ Seluruh status aktual di bawah dapat ditelusuri berdasarkan ID kasus pada [bukti
 
 | ID | Bukti | Batas dan penanganan E-1 |
 |---|---|---|
-| D2-REQ-01 | D2-07: GET /api/v1/invoices → 405; routes/api.php hanya POST dan GET detail | Endpoint daftar/pencarian invoice belum diterbitkan. E-1 memakai **input ID invoice** dalam mode HTTP; tidak mengarang katalog lokal sebagai data D-2 aktif. Daftar invoice perlu disepakati bila diperlukan. |
+| D2-REQ-01 | D2-07: GET /api/v1/invoices → 405 pada commit `b93fc4d` | **Selesai pada D-2 `main` `6da978a`:** route dan controller menerbitkan `GET /api/v1/invoices` dan mengembalikan `data.items` (invoiceId, invoiceNumber, invoiceDate, dppAmount, totalAmount, status, termin, kontrak, projectId, latestHistory); operasi GET ini belum didokumentasikan di `openapi.yaml` D-2 karena path `/api/v1/invoices` hanya mendefinisikan POST. E-1 memakai endpoint tersebut sebagai katalog dan melengkapi PPN lewat endpoint detail. Fallback ID referensi tetap tersedia untuk D-2 lama yang belum memiliki endpoint daftar. |
 | D2-REQ-02 | D2-01, E1-04 | projectId tersedia pada `data.terkait.projectId`; clientId/nama proyek/klien tidak dikirim. E-1 sudah memperbaiki pemetaan nested projectId. Nilai yang tidak disediakan tetap null; field tambahan memerlukan kesepakatan. |
 | F1-LIMIT-01 | README dan demo/local-server.js | Demo memakai password polos yang dipatok untuk akun seed dan state memori. Restart mengembalikan seed. Token sudah JWT asli; kemampuan prototipe ini tidak disebut sebagai keamanan/penyimpanan produksi. Launcher E-1 mengirim JWT_SECRET melalui environment proses secara eksplisit. |
 | D2-LIMIT-01 | app/Services/D1ProjectServiceClient.php; config/services.php | Alur uji memakai registry mock proyek internal D-2. API D-1/F-6 nyata tidak diuji dan bukan dependensi langsung E-1. |
@@ -32,6 +32,7 @@ Seluruh status aktual di bawah dapat ditelusuri berdasarkan ID kasus pada [bukti
 
 - Token placeholder F-1 telah diganti JWT bertanda tangan; password salah ditolak 401 dan akun terkunci/nonaktif 403. F1-01 sampai F1-05 membuktikan perilaku demo sekarang.
 - Invoice D-2 sudah persisten: D2-08 membuat invoice, D2-09 membaca ulang nilai yang sama, D2-10 menolak pengulangan termin dengan 409.
+- D-2 `main` terbaru menerbitkan `GET /api/v1/invoices` untuk daftar/riwayat invoice; E-1 memakainya sebagai katalog dan tetap menyediakan fallback untuk checkout D-2 lama.
 - ID invoice tidak dikenal sekarang 404 (D2-02); tanpa token ditolak 401 (D2-03).
 - Hilangnya projectId adalah kesalahan adapter **E-1**, sudah diperbaiki dan diuji pada E1-04. Respons tiruan F-1/D-2 di E-1 juga telah dihapus.
 

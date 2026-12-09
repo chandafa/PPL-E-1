@@ -4,6 +4,7 @@ namespace Tests\Unit;
 
 use App\Exceptions\ApiException;
 use App\Services\Invoices\HttpInvoiceProvider;
+use Closure;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
@@ -204,5 +205,103 @@ class HttpInvoiceProviderTest extends TestCase
                 $this->assertSame(503, $e->status);
             }
         }
+    }
+
+    private function providerWithList(?Closure $catalogIds = null): HttpInvoiceProvider
+    {
+        return new HttpInvoiceProvider(
+            baseUrl: self::BASE,
+            invoicePath: '/api/v1/invoices/{invoiceId}',
+            timeout: 5,
+            bearerToken: 'token-pemanggil-e1',
+            catalogIds: $catalogIds,
+            invoiceListPath: '/api/v1/invoices',
+        );
+    }
+
+    public function test_catalog_memakai_endpoint_daftar_invoice_d2_dan_melengkapi_ppn_dari_detail(): void
+    {
+        $listRow = [
+            'invoiceId' => 'inv-demo-001',
+            'invoiceNumber' => 'INV-2026-0001',
+            'invoiceDate' => '2026-11-01',
+            'dppAmount' => '100000000.00',
+            'totalAmount' => '109000000.00',
+            'status' => 'TERTAGIH',
+            'terminId' => 'trm-demo-001',
+            'terminNumber' => 1,
+            'contractNumber' => 'KTR/2026/001',
+            'projectId' => 'prj-demo-001',
+            'latestHistory' => ['status' => 'TERTAGIH', 'changedAt' => '2026-11-01T02:00:00Z'],
+        ];
+        Http::fake([
+            self::BASE.'/api/v1/invoices' => Http::response([
+                'status' => 'success', 'message' => 'Riwayat invoice berhasil dimuat',
+                'data' => ['items' => [$listRow], 'totalItems' => 1],
+            ]),
+            self::BASE.'/api/v1/invoices/inv-demo-001' => Http::response([
+                'status' => 'success', 'data' => $this->invoiceArray() + ['totalAmount' => '109000000.00'],
+            ]),
+        ]);
+
+        $catalog = $this->providerWithList()->catalog();
+
+        $this->assertCount(1, $catalog);
+        $this->assertSame('inv-demo-001', $catalog[0]['invoiceId']);
+        $this->assertSame('11000000.00', $catalog[0]['ppnAmount']);
+        $this->assertSame('109000000.00', $catalog[0]['totalAmount']);
+        $this->assertSame('prj-demo-001', $catalog[0]['projectId']);
+        Http::assertSent(fn ($request) => $request->url() === self::BASE.'/api/v1/invoices'
+            && $request->hasHeader('Authorization', 'Bearer token-pemanggil-e1'));
+    }
+
+    public function test_catalog_tidak_memanggil_detail_bila_daftar_sudah_memuat_ppn(): void
+    {
+        $row = $this->invoiceArray() + ['totalAmount' => '109000000.00'];
+        Http::fake([
+            self::BASE.'/api/v1/invoices' => Http::response([
+                'status' => 'success', 'data' => ['items' => [$row], 'totalItems' => 1],
+            ]),
+        ]);
+
+        $catalog = $this->providerWithList()->catalog();
+
+        $this->assertSame(['inv-demo-001'], array_column($catalog, 'invoiceId'));
+        Http::assertSentCount(1);
+    }
+
+    public function test_catalog_kembali_ke_id_referensi_bila_endpoint_daftar_belum_tersedia(): void
+    {
+        $row = array_replace($this->invoiceArray(), ['invoiceId' => 'inv-demo-sample']);
+        Http::fake([
+            self::BASE.'/api/v1/invoices' => Http::response([], 404),
+            self::BASE.'/api/v1/invoices/inv-demo-sample' => Http::response(['data' => $row]),
+        ]);
+
+        $catalog = $this->providerWithList(fn () => ['inv-demo-sample'])->catalog();
+
+        $this->assertSame(['inv-demo-sample'], array_column($catalog, 'invoiceId'));
+    }
+
+    public function test_respons_daftar_invoice_yang_tidak_sesuai_kontrak_ditolak(): void
+    {
+        Http::fake([
+            self::BASE.'/api/v1/invoices' => Http::response(['data' => ['items' => 'bukan-array']]),
+        ]);
+
+        $this->expectException(ApiException::class);
+        $this->providerWithList()->catalog();
+    }
+
+    public function test_item_daftar_invoice_tanpa_invoice_id_ditolak(): void
+    {
+        Http::fake([
+            self::BASE.'/api/v1/invoices' => Http::response([
+                'data' => ['items' => [['invoiceNumber' => 'INV-TANPA-ID']]],
+            ]),
+        ]);
+
+        $this->expectException(ApiException::class);
+        $this->providerWithList()->catalog();
     }
 }
