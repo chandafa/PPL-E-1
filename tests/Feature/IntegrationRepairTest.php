@@ -7,7 +7,6 @@ use App\Support\Integration\Installer;
 use App\Support\Integration\Runtime;
 use App\Support\Integration\SeedRepair;
 use Database\Seeders\IntegrationDemoSeeder;
-use Database\Seeders\IntegrationSnapshotSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase;
 use Illuminate\Support\Facades\DB;
@@ -17,30 +16,18 @@ class IntegrationRepairTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_http_seed_restores_deleted_invoice_and_keeps_existing_amounts(): void
+    public function test_http_seed_keeps_supporting_references_without_local_invoice_mock(): void
     {
         config(['e1.d2.driver' => 'http']);
         $this->seed(IntegrationDemoSeeder::class);
+        $this->assertDatabaseCount('invoices', 0);
+        $this->assertDatabaseCount('invoice_histories', 0);
         DB::table('contracts')->update(['contract_value' => '999.00']);
-        DB::table('invoice_histories')->delete();
-        DB::table('invoices')->delete();
         $this->seed(IntegrationDemoSeeder::class);
-        $this->assertDatabaseHas('invoices', ['invoice_id' => 'inv-demo-sample']);
         $this->assertDatabaseHas('contracts', ['contract_id' => 'ktr-demo-sample', 'contract_value' => '999.00']);
-        $this->assertDatabaseCount('invoice_histories', 1);
-    }
-
-    public function test_snapshot_repair_fills_missing_rows_and_preserves_changed_invoice(): void
-    {
-        config(['e1.d2.driver' => 'mock', 'e1.d2.mock_dataset' => 'sqlite']);
-        $this->seed(IntegrationSnapshotSeeder::class);
-        DB::table('invoices')->where('invoice_id', 'inv-demo-001')->update(['total_amount' => '999.00', 'status' => 'TERBAYAR']);
-        DB::table('invoice_histories')->where('invoice_id', 'inv-demo-sample')->delete();
-        DB::table('invoices')->where('invoice_id', 'inv-demo-sample')->delete();
-        $this->seed(IntegrationSnapshotSeeder::class);
-        $this->assertDatabaseHas('invoices', ['invoice_id' => 'inv-demo-sample']);
-        $this->assertDatabaseHas('invoices', ['invoice_id' => 'inv-demo-001', 'total_amount' => '999.00', 'status' => 'TERBAYAR']);
-        $this->assertDatabaseCount('invoices', 2);
+        $this->assertDatabaseHas('termins', ['termin_id' => 'trm-demo-sample']);
+        $this->assertDatabaseCount('invoices', 0);
+        $this->assertDatabaseCount('invoice_histories', 0);
     }
 
     public function test_old_seed_markers_do_not_skip_database_checks_and_repair(): void
@@ -78,6 +65,19 @@ class IntegrationRepairTest extends TestCase
     {
         config(['e1.d2.driver' => 'http']);
         $this->seed(IntegrationDemoSeeder::class);
+        DB::table('invoices')->insert([
+            'invoice_id' => 'inv-demo-sample', 'invoice_number' => 'INV-2026-SAMPLE',
+            'termin_id' => 'trm-demo-sample', 'tax_param_id' => 'pjk-demo-001',
+            'invoice_date' => '2026-10-11', 'dpp_amount' => '100000000.00',
+            'ppn_amount' => '11000000.00', 'pph_amount' => '2000000.00',
+            'total_amount' => '109000000.00', 'status' => 'TERTAGIH',
+            'created_by' => 'emp-demo-012', 'created_at' => '2026-10-11 02:00:00', 'updated_at' => '2026-10-11 02:00:00',
+        ]);
+        DB::table('invoice_histories')->insert([
+            'invoice_id' => 'inv-demo-sample', 'status' => 'TERTAGIH',
+            'changed_at' => '2026-10-11 02:00:00', 'changed_by' => 'emp-demo-012',
+            'note' => 'Invoice diterbitkan oleh petugas keuangan',
+        ]);
         DB::table('invoices')->update(['total_amount' => '999.00', 'status' => 'TERBAYAR']);
         DB::table('invoice_histories')->delete();
         SeedRepair::run(DB::connection(), function (): void {

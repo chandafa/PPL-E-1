@@ -9,8 +9,8 @@ class RuntimeSetup
 {
     public function configure(string $repo, string $driver, array $database): array
     {
-        if (! in_array($driver, ['mock', 'http'], true)) {
-            throw new RuntimeException('Driver D-2 harus mock atau http.');
+        if ($driver !== 'http') {
+            throw new RuntimeException('Driver D-2 harus http.');
         }
         $environment = file_get_contents($repo.'/.env');
         $main = Dotenv::parse($environment);
@@ -33,7 +33,7 @@ class RuntimeSetup
             'F1_JWT_SECRET' => $runtime['jwtSecret'], 'F1_JWT_PUBLIC_KEY_PATH' => '',
             'F1_JWT_ISSUER' => '', 'F1_JWT_AUDIENCE' => '', 'F1_JWT_LEEWAY' => '0',
             'F1_CLAIM_AKUN_ID' => 'accountId', 'F1_CLAIM_ROLE' => 'roleCode', 'E1_DEV_LOGIN' => 'false',
-            'D2_DRIVER' => $driver, 'D2_MOCK_DATASET' => 'sqlite', 'D2_BASE_URL' => 'http://127.0.0.1:8026',
+            'D2_DRIVER' => 'http', 'D2_BASE_URL' => 'http://127.0.0.1:8026',
             'D2_INVOICE_LIST_PATH' => '/api/v1/invoices',
             'D2_INVOICE_PATH' => '/api/v1/invoices/{invoiceId}', 'D2_TIMEOUT' => '3',
         ];

@@ -59,13 +59,11 @@ return [
     |--------------------------------------------------------------------------
     | Integrasi D-2 (invoice)
     |--------------------------------------------------------------------------
-    | driver "mock" membaca snapshot tabel D-2 yang ditanam oleh ModulD2Seeder;
     | driver "http" memanggil layanan D-2 sebenarnya.
     */
     'd2' => [
-        'driver' => env('D2_DRIVER', 'mock'),
-        'mock_dataset' => env('D2_MOCK_DATASET', 'sqlite'),
-        'base_url' => env('D2_BASE_URL'),
+        'driver' => env('D2_DRIVER', 'http'),
+        'base_url' => env('D2_BASE_URL', 'http://127.0.0.1:8026'),
         'invoice_path' => env('D2_INVOICE_PATH', '/api/v1/invoices/{invoiceId}'),
         'invoice_list_path' => env('D2_INVOICE_LIST_PATH', '/api/v1/invoices'),
         'timeout' => (int) env('D2_TIMEOUT', 5),
@@ -76,8 +74,7 @@ return [
         'f1_username' => env('E1_DEMO_F1_USERNAME', 'super.admin'),
         'f1_password' => env('E1_DEMO_F1_PASSWORD', 'Password123!'),
         // Invoice yang sengaja tidak difakturkan oleh seeder agar form pencatatan
-        // (Buat Faktur) selalu memiliki pilihan. Diterapkan hanya pada katalog
-        // besar; snapshot mock/uji yang kecil tetap difakturkan seluruhnya.
+        // (Buat Faktur) selalu memiliki pilihan.
         'reserve_invoice_ids' => $csv((string) env('E1_DEMO_RESERVE_INVOICE_IDS',
             'inv-demo-sample,inv-demo-001,inv-demo-002,inv-demo-003,inv-demo-004,inv-demo-005,inv-demo-006,inv-demo-007,inv-demo-008,inv-demo-009,inv-demo-010')),
     ],

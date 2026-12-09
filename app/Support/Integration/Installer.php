@@ -82,6 +82,9 @@ class Installer
         if (! $override && $this->execute(['git', 'status', '--porcelain', '--untracked-files=no'], $path, display: false) !== '') {
             throw new RuntimeException('Checkout terkelola '.$path.' memiliki perubahan lokal. Simpan pekerjaan atau gunakan override path eksplisit.');
         }
+        if (! $override) {
+            $this->execute(['git', 'pull', '--ff-only', 'origin', $spec['branch']], $path, display: false);
+        }
         $revision = $this->execute(['git', 'rev-parse', 'HEAD'], $path, display: false);
 
         return ['path' => realpath($path), 'branch' => $branch, 'revision' => $revision];
@@ -145,11 +148,8 @@ class Installer
 
         $repositories = [];
         foreach (Runtime::REPOSITORIES as $name => $spec) {
-            if ($name === 'd2' && $driver === 'mock') {
-                continue;
-            }
             $override = getenv(strtoupper($name).'_PATH');
-            $path = $override ?: dirname($repo).'/_integrasi/'.strtoupper($name);
+            $path = $override ?: $repo.'/storage/app/private/integration/repos/'.strtoupper($name);
             $repository = $this->repository($path, $spec, (bool) $override);
             echo strtoupper($name).' '.$repository['branch'].' '.$repository['revision'].' ('.$path.')'.PHP_EOL;
             $repositories[$name] = $repository;
@@ -160,9 +160,7 @@ class Installer
             ? ['bash', 'scripts/integration-node.sh', $f1, 'install']
             : ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'scripts/integration-node.ps1', '-Repository', $f1, '-Install'];
         $this->execute($node, $repo);
-        if ($driver === 'http') {
-            $this->execute(['composer', 'install', '--no-interaction', '--prefer-dist'], $repositories['d2']['path']);
-        }
+        $this->execute(['composer', 'install', '--no-interaction', '--prefer-dist'], $repositories['d2']['path']);
         $e1Env = Runtime::e1Environment($repo, $driver);
         $this->execute([PHP_BINARY, 'artisan', 'config:clear'], $repo, $e1Env);
         $runtime = (new RuntimeSetup)->configure($repo, $driver, $db);
@@ -174,7 +172,7 @@ class Installer
         Runtime::save($repo, $runtime);
 
         $this->ensureData($repo, $driver, $runtime);
-        echo 'Setup selesai. Jalankan composer integration run'.($driver === 'mock' ? ' -- --d2=mock' : '').PHP_EOL;
+        echo 'Setup selesai. Jalankan composer integration run'.PHP_EOL;
     }
 
     public function repair(string $repo, string $driver): void
@@ -195,16 +193,12 @@ class Installer
         Runtime::save($repo, $runtime);
         $e1Env = Runtime::e1Environment($repo, $driver);
         $this->execute([PHP_BINARY, 'artisan', 'migrate', '--force', '--no-interaction'], $repo, $e1Env);
-        $this->execute([PHP_BINARY, 'artisan', 'db:seed', '--class='.($driver === 'mock' ? 'IntegrationSnapshotSeeder' : 'IntegrationDemoSeeder'), '--force', '--no-interaction'], $repo, $e1Env);
-        if ($driver === 'mock') {
-            $this->execute([PHP_BINARY, 'artisan', 'demo:samples', '--dataset=d2-source', '--path=storage/app/private/d2-source-samples'], $repo, $e1Env);
-        } else {
-            $d2Env = Runtime::d2Environment($runtime);
-            $path = $runtime['setup']['repositories']['d2']['path'];
-            $this->execute([PHP_BINARY, 'artisan', 'migrate', '--force', '--no-interaction'], $path, $d2Env);
-            $this->execute([PHP_BINARY, $repo.'/scripts/seed-integration-d2.php', $path], $path, $d2Env);
-            file_put_contents($runtime['directory'].'/d2-setup.complete', gmdate('c'), LOCK_EX);
-        }
+        $this->execute([PHP_BINARY, 'artisan', 'db:seed', '--class=IntegrationDemoSeeder', '--force', '--no-interaction'], $repo, $e1Env);
+        $d2Env = Runtime::d2Environment($runtime);
+        $path = $runtime['setup']['repositories']['d2']['path'];
+        $this->execute([PHP_BINARY, 'artisan', 'migrate', '--force', '--no-interaction'], $path, $d2Env);
+        $this->execute([PHP_BINARY, $repo.'/scripts/seed-integration-d2.php', $path], $path, $d2Env);
+        file_put_contents($runtime['directory'].'/d2-setup.complete', gmdate('c'), LOCK_EX);
         $runtime['setup']['complete'] = true;
         Runtime::save($repo, $runtime);
     }

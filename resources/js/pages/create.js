@@ -115,7 +115,7 @@ async function createPage() {
         invoice.disabled = true;
         retry.hidden = true;
         canSave();
-        context.innerHTML = loading("Memuat invoice dummy D-2…");
+        context.innerHTML = loading("Memuat daftar invoice D-2…");
         try {
             const data = await api("/api/ui/d2/invoices");
             catalog.clear();

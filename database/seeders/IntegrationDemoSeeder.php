@@ -7,6 +7,13 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
+/**
+ * Menyiapkan referensi pendukung lokal untuk integrasi HTTP.
+ *
+ * Data invoice tidak di-seed di E-1: daftar dan detail invoice selalu dibaca
+ * dari API D-2 (D2_DRIVER=http). Seeder ini hanya mengisi kontrak, termin, dan
+ * parameter pajak yang tidak diterbitkan oleh endpoint invoice D-2.
+ */
 class IntegrationDemoSeeder extends Seeder
 {
     public function run(): void
@@ -34,19 +41,6 @@ class IntegrationDemoSeeder extends Seeder
                 'termin_value' => '100000000.00', 'due_date' => '2026-10-10',
                 'status' => 'SUDAH_DITAGIHKAN', 'created_at' => $timestamp, 'updated_at' => $timestamp,
             ], ['contract_id', 'termin_number']);
-            $this->insertMissing('invoices', ['invoice_id' => 'inv-demo-sample'], [
-                'invoice_number' => 'INV-2026-SAMPLE', 'termin_id' => 'trm-demo-sample',
-                'tax_param_id' => 'pjk-demo-001', 'invoice_date' => '2026-10-11',
-                'dpp_amount' => '100000000.00', 'ppn_amount' => '11000000.00',
-                'pph_amount' => '2000000.00', 'total_amount' => '109000000.00',
-                'status' => 'TERTAGIH', 'created_by' => 'emp-demo-012',
-                'created_at' => $timestamp, 'updated_at' => $timestamp,
-            ], ['invoice_number', 'termin_id', 'tax_param_id']);
-            $this->insertMissing('invoice_histories', ['invoice_id' => 'inv-demo-sample', 'status' => 'TERTAGIH'], [
-                'changed_at' => $timestamp, 'changed_by' => 'emp-demo-012',
-                'note' => 'Invoice diterbitkan oleh petugas keuangan',
-                'created_at' => $timestamp, 'updated_at' => $timestamp,
-            ], []);
         });
     }
 

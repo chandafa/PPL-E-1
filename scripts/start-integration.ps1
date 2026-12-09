@@ -1,4 +1,4 @@
-param([ValidateSet('mock','http')][string]$D2Driver = 'http')
+param([ValidateSet('http')][string]$D2Driver = 'http')
 $ErrorActionPreference = 'Stop'
 
 function Test-OwnedProcess($entry) {
@@ -53,7 +53,7 @@ $expectedPorts = @{ f1 = 4100; e1 = $e1Port }
 if ($D2Driver -eq 'http') { $expectedPorts['d2'] = 8026 }
 $serviceNames = @('f1', 'e1')
 if ($D2Driver -eq 'http') { $serviceNames = @('f1', 'd2', 'e1') }
-$d2Label = if ($D2Driver -eq 'mock') { 'D-2 dummy lokal (2 invoice SQLite)' } else { 'D-2 8026' }
+$d2Label = 'D-2 8026'
 $modeFile = Join-Path $runtime.directory 'd2-mode.txt'
 $previousMode = if (Test-Path -LiteralPath $modeFile) { (Get-Content -Raw -LiteralPath $modeFile).Trim() } else { 'http' }
 $existingRuntime = Test-Path -LiteralPath $stateFile
@@ -144,8 +144,7 @@ try {
     [IO.File]::WriteAllText($modeFile, $D2Driver)
     Write-Output "Port layanan aktif; pemeriksaan API dan seed faktur akan dilanjutkan. E-1 $e1Port; F-1 4100; $d2Label."
     Write-Output ('Layanan yang dinyalakan: ' + (($started.Keys | Sort-Object) -join ', ') + '. Layanan lain tetap berjalan.')
-    if ($D2Driver -eq 'mock') { Write-Output 'Dummy D-2 berada di database E-1; tanpa server D-2. Stop: composer integration:stop.' }
-    else { Write-Output 'E-1 memakai database utama yang dipertahankan; D-2 memakai database integrasi terpisah. Stop: composer integration:stop.' }
+    Write-Output 'E-1 memakai database utama yang dipertahankan; D-2 memakai database integrasi terpisah. Stop: composer integration:stop.'
 } catch {
     foreach ($p in $started.Values) {
         $live = Get-Process -Id $p.id -ErrorAction SilentlyContinue

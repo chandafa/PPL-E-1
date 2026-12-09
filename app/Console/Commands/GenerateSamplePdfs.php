@@ -3,7 +3,6 @@
 namespace App\Console\Commands;
 
 use App\Services\EFaktur\EFakturPdfParser;
-use Database\Seeders\Support\D2SourceDataset;
 use Database\Seeders\Support\DemoDataset;
 use Database\Seeders\Support\DemoSampleValidator;
 use Database\Seeders\Support\FakeEFakturPdf;
@@ -15,29 +14,21 @@ use Throwable;
 
 class GenerateSamplePdfs extends Command
 {
-    protected $signature = 'demo:samples {--path=docs/postman/samples : folder keluaran relatif terhadap akar proyek} {--dataset= : d2-source untuk dua invoice snapshot SQLite}';
+    protected $signature = 'demo:samples {--path=docs/postman/samples : folder keluaran relatif terhadap akar proyek}';
 
     protected $description = 'Buat dan periksa PDF demo, tanggal invoice/e-Faktur, serta lampiran per masa pajak';
 
     public function handle(DemoSampleValidator $validator): int
     {
-        if (app()->isProduction() || config('e1.d2.driver') !== 'mock') {
-            $this->error('Perintah ini hanya tersedia di luar production dengan D2_DRIVER=mock.');
+        if (app()->isProduction()) {
+            $this->error('Perintah ini hanya tersedia di luar production.');
 
             return self::FAILURE;
         }
         try {
-            $dataset = $this->option('dataset');
-            if ($dataset !== null && $dataset !== 'd2-source') {
-                throw new RuntimeException('Dataset tidak dikenal: '.$dataset);
-            }
-            $invoiceIds = $dataset === 'd2-source' ? array_column(D2SourceDataset::rows(), 'invoiceId') : null;
-            if ($invoiceIds !== null && count(DemoDataset::invoices(invoiceIds: $invoiceIds)) !== count($invoiceIds)) {
-                throw new RuntimeException('Jalankan D2SourceDemoSeeder terlebih dahulu; dua invoice snapshot SQLite harus tersedia.');
-            }
             $manifest = $binaries = $attachments = [];
             $numbers = [];
-            $samples = DemoDataset::samples($invoiceIds);
+            $samples = DemoDataset::samples();
             if ($samples === []) {
                 throw new RuntimeException('Katalog D-2 belum berisi invoice untuk dibuatkan sampel.');
             }

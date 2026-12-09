@@ -62,13 +62,14 @@ class IntegrationRepositoryTest extends TestCase
         $this->assertNotSame($first['revision'], $second['revision']);
         $this->assertSame($this->git(['rev-parse', 'HEAD'], $this->directory.'/upstream'), $second['revision']);
         $this->assertSame('main', $this->git(['symbolic-ref', '--short', 'HEAD'], $second['path']));
+        $this->assertSame('main', Runtime::REPOSITORIES['f1']['branch']);
+        $this->assertSame('Production', Runtime::REPOSITORIES['d2']['branch']);
         foreach (Runtime::REPOSITORIES as $spec) {
-            $this->assertSame('main', $spec['branch']);
             $this->assertArrayNotHasKey('revision', $spec);
         }
     }
 
-    public function test_existing_main_checkout_is_reused_without_commit_pin_or_pull(): void
+    public function test_existing_checkout_pulls_latest_upstream_commit(): void
     {
         $installer = new Installer;
         $first = $installer->repository($this->directory.'/checkout', $this->spec);
@@ -76,8 +77,9 @@ class IntegrationRepositoryTest extends TestCase
         $this->commit();
         $again = $installer->repository($this->directory.'/checkout', $this->spec);
 
-        $this->assertSame($first, $again);
-        $this->assertSame('first', file_get_contents($again['path'].'/artisan'));
+        $this->assertNotSame($first['revision'], $again['revision']);
+        $this->assertSame($this->git(['rev-parse', 'HEAD'], $this->directory.'/upstream'), $again['revision']);
+        $this->assertSame('second', file_get_contents($again['path'].'/artisan'));
     }
 
     public function test_detached_checkout_is_rejected_without_resetting_it(): void

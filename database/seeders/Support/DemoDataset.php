@@ -38,7 +38,7 @@ final class DemoDataset
                             'code' => $item->code, 'name' => $item->description, 'amount' => (string) $item->amount,
                         ])->all() : [[
                             'code' => '620100',
-                            'name' => config('e1.d2.mock_dataset') === 'sqlite' ? 'Item uji E-1 (bukan data D-2)' : 'Jasa demo '.$number,
+                            'name' => 'Jasa demo '.$number,
                             'amount' => $dpp,
                         ]],
                         'dpp' => $dpp,

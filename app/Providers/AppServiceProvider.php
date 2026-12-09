@@ -6,7 +6,6 @@ use App\Services\Auth\F1TokenVerifier;
 use App\Services\Invoices\HttpInvoiceProvider;
 use App\Services\Invoices\IntegrationCatalog;
 use App\Services\Invoices\InvoiceProvider;
-use App\Services\Invoices\MockInvoiceProvider;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
@@ -21,24 +20,19 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->bind(InvoiceProvider::class, function ($app) {
             $config = (array) config('e1.d2');
+            /** @var Request $request */
+            $request = $app->make('request');
 
-            if (($config['driver'] ?? 'mock') === 'http') {
-                /** @var Request $request */
-                $request = $app->make('request');
-
-                return new HttpInvoiceProvider(
-                    baseUrl: (string) $config['base_url'],
-                    invoicePath: (string) $config['invoice_path'],
-                    timeout: (int) $config['timeout'],
-                    bearerToken: $request->bearerToken(),
-                    catalogIds: ($config['integration_catalog'] ?? false) && $this->app->environment(['local', 'testing'])
-                        && ($config['base_url'] ?? '') === 'http://127.0.0.1:8026'
-                        ? fn () => $app->make(IntegrationCatalog::class)->ids() : null,
-                    invoiceListPath: $config['invoice_list_path'] ?? null,
-                );
-            }
-
-            return new MockInvoiceProvider;
+            return new HttpInvoiceProvider(
+                baseUrl: (string) ($config['base_url'] ?? 'http://127.0.0.1:8026'),
+                invoicePath: (string) $config['invoice_path'],
+                timeout: (int) $config['timeout'],
+                bearerToken: $request->bearerToken(),
+                catalogIds: ($config['integration_catalog'] ?? false) && $this->app->environment(['local', 'testing'])
+                    && ($config['base_url'] ?? '') === 'http://127.0.0.1:8026'
+                    ? fn () => $app->make(IntegrationCatalog::class)->ids() : null,
+                invoiceListPath: $config['invoice_list_path'] ?? null,
+            );
         });
     }
 

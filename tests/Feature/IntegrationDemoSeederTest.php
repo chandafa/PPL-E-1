@@ -19,10 +19,16 @@ class IntegrationDemoSeederTest extends TestCase
         config(['e1.d2.driver' => 'http']);
     }
 
-    public function test_seeds_sample_without_overwriting_later_changes(): void
+    public function test_seeds_supporting_references_without_local_invoice_mock(): void
     {
         $this->seed(IntegrationDemoSeeder::class);
-        DB::table('invoices')->where('invoice_id', 'inv-demo-sample')->update(['status' => 'LUNAS', 'total_amount' => '123.00']);
+        $this->assertDatabaseHas('contracts', ['contract_id' => 'ktr-demo-sample']);
+        $this->assertDatabaseHas('termins', ['termin_id' => 'trm-demo-sample']);
+        $this->assertDatabaseHas('tax_parameters', ['tax_param_id' => 'pjk-demo-001']);
+        $this->assertDatabaseCount('invoices', 0);
+        $this->assertDatabaseCount('invoice_histories', 0);
+
+        DB::table('contracts')->where('contract_id', 'ktr-demo-sample')->update(['contract_value' => '999.00']);
         $before = [];
         foreach (['contracts', 'tax_parameters', 'termins', 'invoices', 'invoice_histories'] as $table) {
             $before[$table] = DB::table($table)->get()->toJson();
@@ -31,7 +37,9 @@ class IntegrationDemoSeederTest extends TestCase
         foreach ($before as $table => $json) {
             $this->assertSame($json, DB::table($table)->get()->toJson());
         }
-        $this->assertDatabaseHas('invoices', ['invoice_id' => 'inv-demo-sample', 'status' => 'LUNAS', 'total_amount' => '123.00']);
+        $this->assertDatabaseHas('contracts', ['contract_id' => 'ktr-demo-sample', 'contract_value' => '999.00']);
+        $this->assertDatabaseCount('invoices', 0);
+        $this->assertDatabaseCount('invoice_histories', 0);
     }
 
     public function test_conflicting_identity_rolls_back_new_reference_rows(): void
@@ -56,18 +64,16 @@ class IntegrationDemoSeederTest extends TestCase
         $this->assertDatabaseHas('tax_parameters', ['contract_id' => 'other-contract']);
     }
 
-    public function test_existing_sqlite_dataset_is_preserved_on_collision(): void
+    public function test_http_seed_leaves_existing_sqlite_invoice_snapshot_untouched(): void
     {
         config(['e1.d2.driver' => 'mock', 'e1.d2.mock_dataset' => 'sqlite']);
         $this->seed(D2SourceDemoSeeder::class);
-        $before = DB::table('invoices')->get()->toJson();
+        $invoices = DB::table('invoices')->get()->toJson();
+        $histories = DB::table('invoice_histories')->get()->toJson();
         config(['e1.d2.driver' => 'http']);
-        try {
-            $this->seed(IntegrationDemoSeeder::class);
-        } catch (RuntimeException $error) {
-            $this->assertStringContainsString('Konflik seed integrasi', $error->getMessage());
-        }
-        $this->assertSame($before, DB::table('invoices')->get()->toJson());
+        $this->seed(IntegrationDemoSeeder::class);
+        $this->assertSame($invoices, DB::table('invoices')->get()->toJson());
+        $this->assertSame($histories, DB::table('invoice_histories')->get()->toJson());
     }
 
     public function test_mock_mode_is_rejected(): void

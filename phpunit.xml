@@ -47,7 +47,8 @@
         <env name="E1_ALLOWED_ROLES" value="Admin,CEO,COO"/>
         <env name="E1_SUMMARY_EXTRA_ROLES" value="LayananE2"/>
         <env name="E1_DEV_LOGIN" value="true"/>
-        <env name="D2_DRIVER" value="mock"/>
+        <env name="D2_DRIVER" value="http"/>
+        <env name="D2_BASE_URL" value="http://127.0.0.1:8026"/>
         <env name="E1_UPLOAD_MAX_KB" value="5120"/>
         <env name="E1_STORAGE_DISK" value="local"/>
     </php>

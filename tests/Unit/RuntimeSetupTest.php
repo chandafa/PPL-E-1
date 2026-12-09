@@ -55,12 +55,10 @@ class RuntimeSetupTest extends TestCase
         $this->assertCount(1, glob($runtime['directory'].'/main-before-enable-*.env'));
     }
 
-    public function test_driver_switch_only_changes_connection_profile(): void
+    public function test_non_http_driver_is_rejected(): void
     {
-        $setup = new RuntimeSetup;
-        $runtime = $setup->configure($this->repo, 'http', []);
-        $this->assertSame($runtime, $setup->configure($this->repo, 'mock', []));
-        $this->assertSame('mock', Dotenv::parse(file_get_contents($this->repo.'/.env'))['D2_DRIVER']);
+        $this->expectException(RuntimeException::class);
+        (new RuntimeSetup)->configure($this->repo, 'mock', []);
     }
 
     public function test_production_rejects_setup_before_writing_anything(): void

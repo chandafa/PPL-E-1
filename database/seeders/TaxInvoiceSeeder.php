@@ -20,28 +20,23 @@ class TaxInvoiceSeeder extends Seeder
             return;
         }
         $driver = config('e1.d2.driver');
-        if (! in_array($driver, ['mock', 'http'], true)) {
-            throw new RuntimeException('Driver D-2 tidak dikenal untuk seed faktur.');
+        if ($driver !== 'http') {
+            throw new RuntimeException('Driver D-2 harus http untuk seed faktur.');
         }
         $request = request();
         $authorization = $request->headers->get('Authorization');
         $catalogSetting = config('e1.d2.integration_catalog');
-        $actor = new F1Identity('AKN-0002', 'Admin');
         try {
-            if ($driver === 'http') {
-                $identity = app(DemoIdentity::class)->authenticate();
-                $actor = new F1Identity($identity['accountId'], $identity['roleCode']);
-                $request->headers->set('Authorization', 'Bearer '.$identity['accessToken']);
-                config(['e1.d2.integration_catalog' => true]);
-            }
+            $identity = app(DemoIdentity::class)->authenticate();
+            $actor = new F1Identity($identity['accountId'], $identity['roleCode']);
+            $request->headers->set('Authorization', 'Bearer '.$identity['accessToken']);
+            config(['e1.d2.integration_catalog' => true]);
             $fixtures = DemoDataset::fromReferences(app(InvoiceProvider::class)->catalog());
             // Sisakan invoice tertentu tanpa faktur aktif agar form pencatatan
             // (Buat Faktur) tetap memiliki pilihan setelah seed; satu invoice
-            // hanya boleh memiliki satu faktur aktif (Q-02). Aturan ini hanya
-            // untuk katalog HTTP integrasi yang besar; mode mock/uji (snapshot
-            // dan legacy) tetap difakturkan seluruhnya.
+            // hanya boleh memiliki satu faktur aktif (Q-02).
             $reserved = (array) config('e1.demo.reserve_invoice_ids', []);
-            if ($driver === 'http' && $reserved !== [] && count($fixtures) > 10) {
+            if ($reserved !== [] && count($fixtures) > 10) {
                 foreach ($reserved as $id) {
                     unset($fixtures[$id]);
                 }

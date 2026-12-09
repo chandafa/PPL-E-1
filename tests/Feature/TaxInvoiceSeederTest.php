@@ -6,8 +6,6 @@ use App\Models\FakturPajak;
 use App\Services\Auth\F1Identity;
 use App\Services\Tax\TaxInvoiceService;
 use App\Support\Integration\DemoIdentity;
-use Database\Seeders\DemoSeeder;
-use Database\Seeders\IntegrationSnapshotSeeder;
 use Database\Seeders\TaxInvoiceSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase;
@@ -24,45 +22,7 @@ class TaxInvoiceSeederTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['e1.d2.driver' => 'mock', 'e1.d2.mock_dataset' => 'sqlite']);
         Storage::fake('local');
-        $this->seed(IntegrationSnapshotSeeder::class);
-    }
-
-    public function test_seeds_current_snapshot_invoices_with_pdf_audit_and_recap_without_payments(): void
-    {
-        Http::preventStrayRequests();
-        $this->seed(TaxInvoiceSeeder::class);
-        foreach (['faktur_pajak', 'item_faktur', 'riwayat_perubahan_faktur', 'rekap_pajak_bulanan'] as $table) {
-            $this->assertDatabaseCount($table, 2);
-        }
-        $this->assertDatabaseCount('pembayaran_pajak', 1);
-        $this->assertDatabaseHas('rekap_pajak_bulanan', ['tax_period' => '2026-10', 'payment_status' => 'CONFIRMED']);
-        foreach (FakturPajak::all() as $invoice) {
-            $source = DB::table('invoices')->where('invoice_id', $invoice->invoice_id)->first();
-            $this->assertSame($source->invoice_date, $invoice->tax_invoice_date->format('Y-m-d'));
-            $this->assertSame($source->dpp_amount, $invoice->dpp);
-            $this->assertSame($source->ppn_amount, $invoice->ppn);
-            Storage::disk('local')->assertExists(substr($invoice->pdf_uri, strlen('/files/')));
-        }
-    }
-
-    public function test_repeat_seed_preserves_user_cancellation_amounts_audit_and_files(): void
-    {
-        $this->seed(TaxInvoiceSeeder::class);
-        $invoice = FakturPajak::where('invoice_id', 'inv-demo-sample')->firstOrFail();
-        app(TaxInvoiceService::class)->update($invoice->tax_invoice_id, ['ppnbm' => '500.00'], 'Koreksi pengguna', new F1Identity('user', 'Admin'));
-        app(TaxInvoiceService::class)->update($invoice->tax_invoice_id, ['status' => 'CANCELLED'], 'Pembatalan pengguna', new F1Identity('user', 'Admin'));
-        $before = [];
-        foreach (['faktur_pajak', 'item_faktur', 'riwayat_perubahan_faktur', 'rekap_pajak_bulanan', 'pembayaran_pajak'] as $table) {
-            $before[$table] = DB::table($table)->get()->toJson();
-        }
-        $files = Storage::disk('local')->allFiles();
-        $this->seed(TaxInvoiceSeeder::class);
-        foreach ($before as $table => $json) {
-            $this->assertSame($json, DB::table($table)->get()->toJson());
-        }
-        $this->assertSame($files, Storage::disk('local')->allFiles());
     }
 
     private function httpSource(): void
@@ -97,7 +57,7 @@ class TaxInvoiceSeederTest extends TestCase
         Http::assertSent(fn ($request) => $request->url() === 'http://127.0.0.1:8026/api/v1/invoices');
         $this->assertNull(request()->headers->get('Authorization'));
         $this->assertFalse(config('e1.d2.integration_catalog'));
-        $this->assertDatabaseCount('invoices', 2);
+        $this->assertDatabaseCount('invoices', 0);
     }
 
     public function test_http_failure_leaves_no_tax_transactions_or_documents(): void
@@ -135,20 +95,6 @@ class TaxInvoiceSeederTest extends TestCase
         $this->assertDatabaseHas('faktur_pajak', ['invoice_id' => 'live-source-invoice', 'created_by_akun_id' => 'f1-admin-current']);
         $this->assertSame('Bearer stale-token', request()->headers->get('Authorization'));
         $this->assertFalse(config('e1.d2.integration_catalog'));
-    }
-
-    public function test_original_demo_seeder_entry_point_also_restores_http_tax_invoices(): void
-    {
-        $this->httpSource();
-        Http::fake(['http://127.0.0.1:8026/*' => Http::response(['data' => [
-            'invoiceId' => 'live-source-invoice', 'invoiceNumber' => 'INV-2026-0004',
-            'invoiceDate' => '2026-12-02', 'dppAmount' => '120000000.00', 'ppnAmount' => '13200000.00',
-            'status' => 'TERTAGIH', 'projectId' => 'prj-demo-003',
-        ]])]);
-        $this->seed(DemoSeeder::class);
-        $this->assertDatabaseHas('faktur_pajak', [
-            'invoice_id' => 'live-source-invoice', 'project_id' => 'prj-demo-003', 'dpp' => '120000000.00',
-        ]);
     }
 
     public function test_production_is_not_seeded(): void

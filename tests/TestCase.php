@@ -2,7 +2,10 @@
 
 namespace Tests;
 
-use Database\Seeders\ModulD2Seeder;
+use App\Models\Invoice;
+use App\Services\Invoices\InvoiceData;
+use App\Services\Invoices\InvoiceProvider;
+use Database\Seeders\IntegrationDemoSeeder;
 use Database\Seeders\Support\FakeEFakturPdf;
 use Firebase\JWT\JWT;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -20,9 +23,163 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
-        config(['e1.d2.mock_dataset' => 'legacy']);
+        $this->seed(IntegrationDemoSeeder::class);
 
-        $this->seed(ModulD2Seeder::class);
+        $this->app->bind(InvoiceProvider::class, static fn () => new class implements InvoiceProvider {
+            public function find(string $invoiceId): ?InvoiceData
+            {
+                $row = collect($this->catalog())->firstWhere('invoiceId', $invoiceId);
+                if ($row === null) {
+                    return null;
+                }
+
+                return new InvoiceData(
+                    invoiceId: $row['invoiceId'],
+                    invoiceNumber: $row['invoiceNumber'],
+                    invoiceDate: $row['invoiceDate'],
+                    dppAmount: $row['dppAmount'],
+                    ppnAmount: $row['ppnAmount'],
+                    totalAmount: $row['totalAmount'],
+                    status: $row['status'],
+                    projectId: $row['projectId'],
+                    projectName: $row['projectName'],
+                    clientId: $row['clientId'],
+                    clientName: $row['clientName'],
+                );
+            }
+
+            public function catalog(): array
+            {
+                $rows = Invoice::query()
+                    ->join('termins', 'invoices.termin_id', '=', 'termins.termin_id')
+                    ->join('contracts', 'termins.contract_id', '=', 'contracts.contract_id')
+                    ->select(
+                        'invoices.invoice_id',
+                        'invoices.invoice_number',
+                        'invoices.invoice_date',
+                        'invoices.dpp_amount',
+                        'invoices.ppn_amount',
+                        'invoices.total_amount',
+                        'invoices.status',
+                        'contracts.project_id',
+                        'contracts.project_name',
+                        'contracts.client_id',
+                        'contracts.client_name',
+                    )
+                    ->orderBy('invoices.invoice_id')
+                    ->get()
+                    ->map(fn ($row): array => [
+                        'invoiceId' => $row->invoice_id,
+                        'invoiceNumber' => $row->invoice_number,
+                        'invoiceDate' => (string) $row->invoice_date,
+                        'dppAmount' => (string) $row->dpp_amount,
+                        'ppnAmount' => (string) $row->ppn_amount,
+                        'totalAmount' => (string) $row->total_amount,
+                        'status' => $row->status,
+                        'projectId' => $row->project_id,
+                        'projectName' => $row->project_name,
+                        'clientId' => $row->client_id,
+                        'clientName' => $row->client_name,
+                    ])
+                    ->all();
+
+                $byId = collect($rows)->keyBy('invoiceId');
+                $defaults = [
+                    [
+                        'invoiceId' => 'inv-demo-sample',
+                        'invoiceNumber' => 'INV-2026-SAMPLE',
+                        'invoiceDate' => '2026-10-11',
+                        'dppAmount' => '100000000.00',
+                        'ppnAmount' => '11000000.00',
+                        'totalAmount' => '111000000.00',
+                        'status' => 'TERTAGIH',
+                        'projectId' => 'prj-demo-001',
+                        'projectName' => null,
+                        'clientId' => null,
+                        'clientName' => null,
+                    ],
+                    [
+                        'invoiceId' => 'inv-demo-001',
+                        'invoiceNumber' => 'INV-2026-0002',
+                        'invoiceDate' => '2026-11-01',
+                        'dppAmount' => '100000000.00',
+                        'ppnAmount' => '11000000.00',
+                        'totalAmount' => '111000000.00',
+                        'status' => 'TERTAGIH',
+                        'projectId' => 'prj-demo-001',
+                        'projectName' => null,
+                        'clientId' => null,
+                        'clientName' => null,
+                    ],
+                    [
+                        'invoiceId' => 'inv-demo-002',
+                        'invoiceNumber' => 'INV-2026-0003',
+                        'invoiceDate' => '2026-11-05',
+                        'dppAmount' => '40000000.00',
+                        'ppnAmount' => '4400000.00',
+                        'totalAmount' => '44400000.00',
+                        'status' => 'TERTAGIH',
+                        'projectId' => 'prj-demo-002',
+                        'projectName' => null,
+                        'clientId' => null,
+                        'clientName' => null,
+                    ],
+                    [
+                        'invoiceId' => 'inv-demo-003',
+                        'invoiceNumber' => 'INV-2026-0001',
+                        'invoiceDate' => '2026-10-10',
+                        'dppAmount' => '50000000.00',
+                        'ppnAmount' => '5500000.00',
+                        'totalAmount' => '55500000.00',
+                        'status' => 'TERTAGIH',
+                        'projectId' => 'prj-demo-002',
+                        'projectName' => null,
+                        'clientId' => null,
+                        'clientName' => null,
+                    ],
+                    [
+                        'invoiceId' => 'inv-demo-004',
+                        'invoiceNumber' => 'INV-2026-0004',
+                        'invoiceDate' => '2026-11-10',
+                        'dppAmount' => '20000000.00',
+                        'ppnAmount' => '2200000.00',
+                        'totalAmount' => '22200000.00',
+                        'status' => 'TERTAGIH',
+                        'projectId' => 'prj-demo-001',
+                        'projectName' => null,
+                        'clientId' => null,
+                        'clientName' => null,
+                    ],
+                ];
+                foreach ($defaults as $default) {
+                    if (! $byId->has($default['invoiceId'])) {
+                        $rows[] = $default;
+                    }
+                }
+
+                return $rows;
+            }
+
+            public function projectIdsMatching(string $term): array
+            {
+                $needle = mb_strtolower($term);
+
+                return collect($this->catalog())
+                    ->pluck('projectId')
+                    ->filter(fn (?string $id): bool => is_string($id) && str_contains(mb_strtolower($id), $needle))
+                    ->unique()->values()->all();
+            }
+
+            public function clientIdsMatching(string $term): array
+            {
+                return [];
+            }
+
+            public function projectExists(string $projectId): bool
+            {
+                return collect($this->catalog())->contains('projectId', $projectId);
+            }
+        });
 
         Storage::fake('local');
     }

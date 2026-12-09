@@ -112,25 +112,10 @@ class IntegrationCommandTest extends TestCase
         Process::assertNothingRan();
     }
 
-    public function test_mock_is_an_explicit_setup_option(): void
-    {
-        $launcher = Mockery::mock(Launcher::class);
-        $launcher->shouldReceive('command')->with(false, 'mock')->andReturn(['launcher']);
-        $launcher->shouldReceive('lock')->andReturn(tmpfile());
-        $this->app->instance(Launcher::class, $launcher);
-        $installer = Mockery::mock(Installer::class);
-        $installer->shouldReceive('setup')->once()->with(base_path(), 'mock');
-        $this->app->instance(Installer::class, $installer);
-        Process::fake();
-        $this->artisan('integration', ['--d2' => 'mock'])->assertSuccessful();
-        Process::assertNothingRan();
-    }
-
-    public function test_invalid_action_and_driver_do_not_change_configuration(): void
+    public function test_invalid_action_does_not_change_configuration(): void
     {
         Process::fake();
         $this->artisan('integration', ['action' => 'invalid'])->assertFailed();
-        $this->artisan('integration', ['--d2' => 'unknown'])->assertFailed();
         Process::assertNothingRan();
     }
 

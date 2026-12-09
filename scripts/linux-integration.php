@@ -48,24 +48,16 @@ try {
     }
 
     $finder = new ExecutableFinder;
-    $d2Driver = $argv[2] ?? 'http';
-    if (! in_array($d2Driver, ['mock', 'http'], true)) {
-        throw new RuntimeException('Driver D-2 harus mock atau http.');
-    }
+    $d2Driver = 'http';
     $runtime = Runtime::ready($repo, $d2Driver);
-    $mockD2 = $d2Driver === 'mock';
     $modeFile = $directory.'/d2-mode.txt';
     $previousMode = is_file($modeFile) ? trim(file_get_contents($modeFile)) : 'http';
     if ($previousMode !== $d2Driver) {
         $manager->stop($state['e1'] ?? []);
         unset($state['e1']);
     }
-    if ($mockD2) {
-        $manager->stop($state['d2'] ?? []);
-        unset($state['d2']);
-    }
-    $ports = $mockD2 ? ['f1' => 4100, 'e1' => 8087] : ['f1' => 4100, 'd2' => 8026, 'e1' => 8087];
-    $d2Label = $mockD2 ? 'D-2 dummy lokal (2 invoice SQLite)' : 'D-2 8026';
+    $ports = ['f1' => 4100, 'd2' => 8026, 'e1' => 8087];
+    $d2Label = 'D-2 8026';
     foreach (['node', 'npm', 'setsid', 'nohup', 'composer'] as $executable) {
         if ($finder->find($executable) === null) {
             throw new RuntimeException('Perintah '.$executable.' tidak ditemukan di PATH.');
@@ -100,12 +92,12 @@ try {
     }
 
     $f1 = $runtime['setup']['repositories']['f1']['path'];
-    $d2 = $mockD2 ? null : $runtime['setup']['repositories']['d2']['path'];
-    if (! is_file($f1.'/node_modules/jsonwebtoken/package.json') || (! $mockD2 && ! is_file($d2.'/vendor/autoload.php'))) {
+    $d2 = $runtime['setup']['repositories']['d2']['path'];
+    if (! is_file($f1.'/node_modules/jsonwebtoken/package.json') || ! is_file($d2.'/vendor/autoload.php')) {
         throw new RuntimeException('Dependensi belum lengkap. Jalankan composer integration.');
     }
     $common = ['JWT_SECRET' => $runtime['jwtSecret'], 'JWT_EXPIRES_IN' => '3600', 'PORT' => '4100'];
-    $d2Env = $mockD2 ? [] : Runtime::d2Environment($runtime);
+    $d2Env = Runtime::d2Environment($runtime);
     $specifications = [
         'f1' => [[$finder->find('node'), '--require', $repo.'/scripts/trace-f1.cjs', 'demo/local-server.js'],
             $f1, 4100, $common + ['E1_DEPENDENCY_TRACE' => $directory.'/f1-requests.ndjson']],
@@ -113,9 +105,6 @@ try {
         'e1' => [[PHP_BINARY, '-d', 'upload_max_filesize=6M', '-d', 'post_max_size=16M', '-S', '127.0.0.1:8087',
             '-t', 'public', 'server.php'], $repo, 8087, Runtime::e1Environment($repo, $d2Driver)],
     ];
-    if ($mockD2) {
-        unset($specifications['d2']);
-    }
     foreach ($specifications as $name => [$command, $cwd, $port, $env]) {
         if (! isset($processes[$name])) {
             $entry = $manager->start($name, $command, $cwd, $port, $directory, $env);

@@ -139,6 +139,12 @@ class HttpInvoiceProviderTest extends TestCase
 
     public function test_catalog_fetches_current_http_values_for_known_reference_ids(): void
     {
+        $this->seed(\Database\Seeders\IntegrationDemoSeeder::class);
+        \App\Models\Invoice::updateOrCreate(['invoice_id' => 'inv-demo-sample'], [
+            'invoice_number' => 'INV-2026-SAMPLE', 'termin_id' => 'trm-demo-sample', 'tax_param_id' => 'pjk-demo-001',
+            'invoice_date' => '2026-11-01', 'dpp_amount' => '100000000.00', 'ppn_amount' => '11000000.00',
+            'pph_amount' => '2000000.00', 'total_amount' => '111000000.00', 'status' => 'TERTAGIH', 'created_by' => 'test',
+        ]);
         $row = $this->invoiceArray();
         $row['invoiceId'] = 'inv-demo-sample';
         $row['dppAmount'] = '999.00';
@@ -162,6 +168,12 @@ class HttpInvoiceProviderTest extends TestCase
 
     public function test_catalog_does_not_return_local_amounts_when_upstream_fails(): void
     {
+        $this->seed(\Database\Seeders\IntegrationDemoSeeder::class);
+        \App\Models\Invoice::updateOrCreate(['invoice_id' => 'inv-demo-sample'], [
+            'invoice_number' => 'INV-2026-SAMPLE', 'termin_id' => 'trm-demo-sample', 'tax_param_id' => 'pjk-demo-001',
+            'invoice_date' => '2026-11-01', 'dpp_amount' => '100000000.00', 'ppn_amount' => '11000000.00',
+            'pph_amount' => '2000000.00', 'total_amount' => '111000000.00', 'status' => 'TERTAGIH', 'created_by' => 'test',
+        ]);
         Http::fake([self::BASE.'/*' => Http::response([], 503)]);
         $this->expectException(ApiException::class);
         $this->provider()->catalog();

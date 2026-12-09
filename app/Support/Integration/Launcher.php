@@ -32,7 +32,7 @@ class Launcher
         if (PHP_OS_FAMILY === 'Linux') {
             return $stop
                 ? [PHP_BINARY, 'scripts/linux-integration.php', 'stop']
-                : array_merge(['bash', 'scripts/start-integration.sh', PHP_BINARY], $d2Driver === 'mock' ? ['mock'] : []);
+                : ['bash', 'scripts/start-integration.sh', PHP_BINARY];
         }
 
         $powershell = $this->finder->find('powershell');
@@ -40,9 +40,9 @@ class Launcher
             throw new RuntimeException('Launcher mendukung Linux (Bash/nvm) dan Windows (PowerShell).');
         }
 
-        return array_merge([
+        return [
             $powershell, '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
             $stop ? 'scripts/stop-integration.ps1' : 'scripts/start-integration.ps1',
-        ], ! $stop && $d2Driver === 'mock' ? ['-D2Driver', 'mock'] : []);
+        ];
     }
 }

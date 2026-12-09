@@ -9,7 +9,7 @@ class Runtime
 {
     public const REPOSITORIES = [
         'f1' => ['url' => 'https://github.com/Izra29/PPL_F1.git', 'branch' => 'main', 'required' => 'demo/local-server.js'],
-        'd2' => ['url' => 'https://github.com/eldyfg/PPL-D-2.git', 'branch' => 'main', 'required' => 'artisan'],
+        'd2' => ['url' => 'https://github.com/eldyfg/PPL-D-2.git', 'branch' => 'Production', 'required' => 'artisan'],
     ];
 
     public static function read(string $repo): array
@@ -103,8 +103,8 @@ class Runtime
             'DB_CONNECTION' => $env['DB_CONNECTION'] ?? 'pgsql', 'DB_URL' => $env['DB_URL'] ?? '',
             'DB_HOST' => $env['DB_HOST'] ?? '127.0.0.1', 'DB_PORT' => $env['DB_PORT'] ?? '5432',
             'DB_DATABASE' => $env['DB_DATABASE'] ?? 'laravel', 'DB_USERNAME' => $env['DB_USERNAME'] ?? 'root',
-            'DB_PASSWORD' => $env['DB_PASSWORD'] ?? '', 'D2_DRIVER' => $driver, 'D2_MOCK_DATASET' => 'sqlite',
-            'D2_INTEGRATION_CATALOG' => $driver === 'http' ? 'true' : 'false',
+            'DB_PASSWORD' => $env['DB_PASSWORD'] ?? '', 'D2_DRIVER' => 'http',
+            'D2_INTEGRATION_CATALOG' => 'true',
         ];
     }
 

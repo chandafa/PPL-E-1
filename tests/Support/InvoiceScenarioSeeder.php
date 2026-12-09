@@ -12,6 +12,16 @@ class InvoiceScenarioSeeder extends Seeder
     public function run(): void
     {
         Contract::updateOrCreate(
+            ['contract_id' => 'ktr-demo-004'],
+            [
+                'project_id' => 'prj-demo-002',
+                'contract_number' => 'KTR/2026/004',
+                'contract_value' => 80000000.00,
+                'created_by' => 'test-fixture',
+            ]
+        );
+
+        Contract::updateOrCreate(
             ['contract_id' => 'ktr-test-simulated'],
             [
                 'project_id' => 'prj-simulasi-yacht-001',
