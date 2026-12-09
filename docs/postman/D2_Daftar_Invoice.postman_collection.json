@@ -1,0 +1,272 @@
+{
+  "info": {
+    "name": "Integrasi D-2 - Ambil Daftar Invoice",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Pengujian integrasi E-1 mengambil daftar invoice dari layanan D-2 (GET /api/ui/d2/invoices/all, /api/ui/d2/invoices, detail invoice, dan endpoint langsung D-2)."
+  },
+  "variable": [
+    {
+      "key": "e1BaseUrl",
+      "value": "http://127.0.0.1:8087"
+    },
+    {
+      "key": "d2BaseUrl",
+      "value": "http://127.0.0.1:8026"
+    },
+    {
+      "key": "username",
+      "value": "super.admin"
+    },
+    {
+      "key": "password",
+      "value": "Password123!"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "invoiceId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Login F-1 (Ambil Token)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Login berhasil (200)', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "if (json && json.data && json.data.accessToken) {",
+              "    pm.collectionVariables.set('token', json.data.accessToken);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"emailOrUsername\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{e1BaseUrl}}/api/auth/f1/login",
+          "host": [
+            "{{e1BaseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "f1",
+            "login"
+          ]
+        }
+      }
+    },
+    {
+      "name": "02 Ambil Semua Daftar Invoice D-2 (via E-1)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test('Kode respon 200 dan daftar invoice tersedia', function () {",
+              "    pm.expect(json.code).to.eql('200');",
+              "    pm.expect(json.data.invoices).to.be.an('array').that.is.not.empty;",
+              "});",
+              "if (json && json.data && Array.isArray(json.data.invoices) && json.data.invoices.length > 0) {",
+              "    pm.collectionVariables.set('invoiceId', json.data.invoices[0].invoiceId);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{e1BaseUrl}}/api/ui/d2/invoices/all",
+          "host": [
+            "{{e1BaseUrl}}"
+          ],
+          "path": [
+            "api",
+            "ui",
+            "d2",
+            "invoices",
+            "all"
+          ]
+        }
+      }
+    },
+    {
+      "name": "03 Ambil Daftar Invoice D-2 Belum Berfaktur (via E-1)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test('Kode respon 200 dan array invoices valid', function () {",
+              "    pm.expect(json.code).to.eql('200');",
+              "    pm.expect(json.data.invoices).to.be.an('array');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{e1BaseUrl}}/api/ui/d2/invoices",
+          "host": [
+            "{{e1BaseUrl}}"
+          ],
+          "path": [
+            "api",
+            "ui",
+            "d2",
+            "invoices"
+          ]
+        }
+      }
+    },
+    {
+      "name": "04 Ambil Detail 1 Invoice D-2 (via E-1)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test('Detail invoice dari D-2 berhasil diambil', function () {",
+              "    pm.expect(json.code).to.eql('200');",
+              "    pm.expect(json.data.invoice.invoiceId).to.eql(pm.collectionVariables.get('invoiceId'));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{e1BaseUrl}}/api/ui/d2/invoices/{{invoiceId}}",
+          "host": [
+            "{{e1BaseUrl}}"
+          ],
+          "path": [
+            "api",
+            "ui",
+            "d2",
+            "invoices",
+            "{{invoiceId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "05 Cek Langsung API Daftar Invoice D-2 (Upstream)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200 dari layanan D-2 langsung', function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{d2BaseUrl}}/api/v1/invoices",
+          "host": [
+            "{{d2BaseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "invoices"
+          ]
+        }
+      }
+    }
+  ]
+}

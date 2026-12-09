@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\FakturPajak;
 use App\Services\Auth\F1Identity;
-use App\Services\Invoices\IntegrationCatalog;
 use App\Services\Tax\TaxInvoiceService;
 use App\Support\Integration\DemoIdentity;
 use Database\Seeders\DemoSeeder;
@@ -71,19 +70,22 @@ class TaxInvoiceSeederTest extends TestCase
         $identity = Mockery::mock(DemoIdentity::class);
         $identity->shouldReceive('authenticate')->once()->andReturn(['accountId' => 'f1-admin-current', 'roleCode' => 'ADMIN', 'accessToken' => 'current-token']);
         $this->app->instance(DemoIdentity::class, $identity);
-        $catalog = Mockery::mock(IntegrationCatalog::class);
-        $catalog->shouldReceive('ids')->once()->andReturn(['live-source-invoice']);
-        $this->app->instance(IntegrationCatalog::class, $catalog);
     }
 
     public function test_http_seed_uses_real_actor_and_fresh_source_instead_of_local_snapshot(): void
     {
         $this->httpSource();
-        Http::fake(['http://127.0.0.1:8026/*' => Http::response(['data' => [
+        $invoice = [
             'invoiceId' => 'live-source-invoice', 'invoiceNumber' => 'INV-LIVE-2027',
             'invoiceDate' => '2027-03-15', 'dppAmount' => '250000000.00', 'ppnAmount' => '27500000.00',
             'status' => 'TERTAGIH', 'projectId' => 'live-project',
-        ]])]);
+        ];
+        Http::fake([
+            'http://127.0.0.1:8026/api/v1/invoices' => Http::response(['status' => 'success', 'data' => [
+                'items' => [$invoice], 'totalItems' => 1,
+            ]]),
+            'http://127.0.0.1:8026/api/v1/invoices/live-source-invoice' => Http::response(['status' => 'success', 'data' => $invoice]),
+        ]);
         $this->seed(TaxInvoiceSeeder::class);
         $this->assertDatabaseCount('faktur_pajak', 1);
         $this->assertDatabaseHas('faktur_pajak', [
@@ -91,6 +93,7 @@ class TaxInvoiceSeederTest extends TestCase
             'dpp' => '250000000.00', 'ppn' => '27500000.00', 'created_by_akun_id' => 'f1-admin-current',
         ]);
         Http::assertSent(fn ($request) => $request->hasHeader('Authorization', 'Bearer current-token'));
+        Http::assertSent(fn ($request) => $request->url() === 'http://127.0.0.1:8026/api/v1/invoices');
         $this->assertNull(request()->headers->get('Authorization'));
         $this->assertFalse(config('e1.d2.integration_catalog'));
         $this->assertDatabaseCount('invoices', 2);

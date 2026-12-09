@@ -34,6 +34,7 @@ class AppServiceProvider extends ServiceProvider
                     catalogIds: ($config['integration_catalog'] ?? false) && $this->app->environment(['local', 'testing'])
                         && ($config['base_url'] ?? '') === 'http://127.0.0.1:8026'
                         ? fn () => $app->make(IntegrationCatalog::class)->ids() : null,
+                    invoiceListPath: $config['invoice_list_path'] ?? null,
                 );
             }
 

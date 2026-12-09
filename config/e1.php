@@ -67,6 +67,7 @@ return [
         'mock_dataset' => env('D2_MOCK_DATASET', 'sqlite'),
         'base_url' => env('D2_BASE_URL'),
         'invoice_path' => env('D2_INVOICE_PATH', '/api/v1/invoices/{invoiceId}'),
+        'invoice_list_path' => env('D2_INVOICE_LIST_PATH', '/api/v1/invoices'),
         'timeout' => (int) env('D2_TIMEOUT', 5),
         'integration_catalog' => (bool) env('D2_INTEGRATION_CATALOG', false),
     ],
