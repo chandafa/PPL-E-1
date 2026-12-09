@@ -113,9 +113,17 @@ final class DemoDataset
 
     public static function payments(?array $invoiceIds = null): array
     {
+        return self::paymentsFromFixtures(self::invoices(invoiceIds: $invoiceIds));
+    }
+
+    public static function paymentsFromFixtures(array $fixtures, ?array $periods = null): array
+    {
         $totals = [];
-        foreach (self::invoices(invoiceIds: $invoiceIds) as $invoice) {
+        foreach ($fixtures as $invoice) {
             $period = $invoice['taxPeriod'];
+            if ($periods !== null && ! in_array($period, $periods, true)) {
+                continue;
+            }
             $totals[$period] = isset($totals[$period])
                 ? Money::add($totals[$period], $invoice['pdf']['ppn'])
                 : Money::normalize($invoice['pdf']['ppn']);

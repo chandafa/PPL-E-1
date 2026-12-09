@@ -37,7 +37,8 @@ class TaxInvoiceSeederTest extends TestCase
         foreach (['faktur_pajak', 'item_faktur', 'riwayat_perubahan_faktur', 'rekap_pajak_bulanan'] as $table) {
             $this->assertDatabaseCount($table, 2);
         }
-        $this->assertDatabaseCount('pembayaran_pajak', 0);
+        $this->assertDatabaseCount('pembayaran_pajak', 1);
+        $this->assertDatabaseHas('rekap_pajak_bulanan', ['tax_period' => '2026-10', 'payment_status' => 'CONFIRMED']);
         foreach (FakturPajak::all() as $invoice) {
             $source = DB::table('invoices')->where('invoice_id', $invoice->invoice_id)->first();
             $this->assertSame($source->invoice_date, $invoice->tax_invoice_date->format('Y-m-d'));

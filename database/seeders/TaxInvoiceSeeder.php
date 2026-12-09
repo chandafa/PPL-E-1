@@ -48,8 +48,9 @@ class TaxInvoiceSeeder extends Seeder
             }
             // Resolve after authentication: the writer's invoice client captures the current Bearer token.
             $writer = app(DemoFixtureWriter::class);
-            $counts = $writer->write($fixtures, [], $actor);
-            $this->command?->info("Demo E-1: {$counts['invoices']} faktur ditambahkan; data yang sudah ada dipertahankan.");
+            $payments = DemoDataset::paymentsFromFixtures($fixtures, ['2026-10']);
+            $counts = $writer->write($fixtures, $payments, $actor);
+            $this->command?->info("Demo E-1: {$counts['invoices']} faktur dan {$counts['payments']} pembayaran ditambahkan; data yang sudah ada dipertahankan.");
         } finally {
             $authorization === null ? $request->headers->remove('Authorization') : $request->headers->set('Authorization', $authorization);
             config(['e1.d2.integration_catalog' => $catalogSetting]);
