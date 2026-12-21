@@ -24,6 +24,7 @@ Route::get('ui/d2/invoices', [D2InvoiceController::class, 'available'])->middlew
 Route::get('ui/d2/invoices/all', D2InvoiceController::class)->middleware('f1.auth');
 Route::get('ui/d2/invoices/{invoiceId}', [D2InvoiceController::class, 'show'])->middleware('f1.auth');
 Route::get('ui/tax-recap-periods', [TaxRecapController::class, 'periods'])->middleware('f1.auth');
+Route::post('ui/tax-payments/extractions', [TaxPaymentController::class, 'extract'])->middleware('f1.auth');
 
 Route::prefix('v1')->group(function () {
     // Antarmuka web E-1 (internal): Admin, CEO, COO

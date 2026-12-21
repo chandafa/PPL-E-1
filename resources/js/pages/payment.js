@@ -87,6 +87,31 @@ async function paymentPage() {
     }
     const billingInput = $("#billingId");
     billingInput.addEventListener("input", () => clearNotice());
+    const eBillingInput = $("#eBillingFile");
+    if (!existing && eBillingInput) {
+        eBillingInput.addEventListener("change", async () => {
+            const file = eBillingInput.files[0];
+            if (!file) return;
+            try {
+                validateFile(eBillingInput);
+                const body = new FormData();
+                body.set("eBillingFile", file);
+                const extracted = await api("/api/ui/tax-payments/extractions", {
+                    method: "POST",
+                    body,
+                });
+                if (extracted?.billingId) {
+                    $("#billingId").value = extracted.billingId;
+                }
+                if (extracted?.amountPaid) {
+                    $("#amountPaid").value = extracted.amountPaid;
+                    updateDifference();
+                }
+            } catch {
+                // Abaikan jika PDF bukan format Cetakan Kode Billing DJP; pengguna tetap dapat mengisi manual.
+            }
+        });
+    }
     const ntpnInput = $("#ntpn");
     function clearNtpnError() {
         if (!ntpnInput) return;

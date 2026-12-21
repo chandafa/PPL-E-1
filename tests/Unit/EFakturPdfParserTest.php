@@ -7,6 +7,7 @@ use App\Services\EFaktur\EFakturPdfParser;
 use Database\Seeders\Support\FakeEFakturPdf;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Smalot\PdfParser\Parser;
 use Tests\Support\TaxPdf;
 
 class EFakturPdfParserTest extends TestCase
@@ -112,5 +113,53 @@ class EFakturPdfParserTest extends TestCase
         $this->expectException(ApiException::class);
 
         (new EFakturPdfParser)->parse('%PDF-1.4 ini bukan pdf yang benar');
+    }
+
+    public function test_membaca_dokumen_resmi_efaktur_coretax(): void
+    {
+        $officialPath = dirname(__DIR__, 3).'/EFaktur_Desktop Aplication.pdf';
+        if (! is_file($officialPath)) {
+            $this->markTestSkipped('Dokumen resmi EFaktur_Desktop Aplication.pdf tidak tersedia di root workspace.');
+        }
+
+        $result = (new EFakturPdfParser)->parse((string) file_get_contents($officialPath));
+
+        $this->assertSame('04002600471980821', $result->taxInvoiceNumber);
+        $this->assertSame('2026-11-11', $result->taxInvoiceDate);
+        $this->assertSame('2026-11', $result->taxPeriod);
+        $this->assertSame('58414583.00', $result->dpp);
+        $this->assertSame('7009750.00', $result->ppn);
+        $this->assertSame('0.00', $result->ppnbm);
+        $this->assertCount(1, $result->items);
+        $this->assertSame([
+            'itemCode' => '000000',
+            'itemName' => 'desktop Aplication',
+            'saleReplacementAdvanceTermAmount' => '63725000.00',
+            'discountAmount' => '0.00',
+            'receivedAdvanceAmount' => '0.00',
+        ], $result->items[0]);
+    }
+
+    public function test_template_output_efaktur_resmi_tanpa_label_fiktif(): void
+    {
+        $pdf = FakeEFakturPdf::make([
+            'nsfp' => '04002600471980821',
+            'date' => '11 November 2026',
+            'items' => [['code' => '000000', 'name' => 'desktop Aplication', 'amount' => '63725000.00']],
+            'dpp' => '58414583.00',
+            'ppn' => '7009750.00',
+            'ppnbm' => '0.00',
+            'invoiceNumber' => 'INV-003/TAM/111126',
+        ]);
+
+        $text = (new Parser)->parseContent($pdf)->getText();
+        $this->assertStringNotContainsString('FIKTIF', strtoupper($text));
+        $this->assertStringContainsString('Ditandatangani secara elektronik', $text);
+        $this->assertStringContainsString('INV-003/TAM/111126', $text);
+
+        $parsed = (new EFakturPdfParser)->parse($pdf);
+        $this->assertSame('04002600471980821', $parsed->taxInvoiceNumber);
+        $this->assertSame('58414583.00', $parsed->dpp);
+        $this->assertSame('7009750.00', $parsed->ppn);
     }
 }
