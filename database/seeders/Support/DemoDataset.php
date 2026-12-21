@@ -171,14 +171,19 @@ final class DemoDataset
     {
         $documents = [];
         foreach (self::payments($invoiceIds) as $sequence => $payment) {
-            $types = ['e-billing' => 'e-Billing Demo'];
+            $types = ['e-billing' => 'Cetakan Kode Billing'];
             if (isset($payment['ntpn'])) {
-                $types['bukti-pembayaran'] = 'Bukti Pembayaran Demo';
+                $types['bukti-pembayaran'] = 'Bukti Pembayaran Pajak';
             }
             foreach ($types as $prefix => $title) {
                 $fields = self::paymentDocumentFields($payment, proof: $prefix === 'bukti-pembayaran');
                 $name = sprintf('%s-%s-%03d.pdf', $prefix, $payment['taxPeriod'], $sequence + 1);
-                $documents[$name] = compact('title', 'fields');
+                $documents[$name] = [
+                    'type' => $prefix,
+                    'title' => $title,
+                    'fields' => $fields,
+                    'payment' => $payment,
+                ];
             }
         }
 

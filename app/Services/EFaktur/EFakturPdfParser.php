@@ -43,11 +43,11 @@ class EFakturPdfParser
 
         $nsfp = $this->nsfp($lines, $flat);
         $date = $this->date($flat);
-        $dpp = $this->amountAfter($flat, '(?:Dasar\s+Pengenaan\s+Pajak|DPP)');
-        $ppn = $this->amountAfter($flat, '(?:Jumlah|Total)\s+PPN(?!\s*BM)(?:\s*\([^)]*\))?');
-        $ppnbm = $this->amountAfter($flat, '(?:Jumlah|Total)\s+PPn?BM(?:\s*\([^)]*\))?');
-        $discount = $this->amountAfter($flat, 'Dikurangi\s+Potongan\s+Harga');
-        $advance = $this->amountAfter($flat, 'Dikurangi\s+Uang\s+Muka(?:\s+yang\s+telah\s+diterima)?');
+        $dpp = $this->amountAfter($lines, $flat, '(?:Dasar\s+Pengenaan\s+Pajak|DPP)');
+        $ppn = $this->amountAfter($lines, $flat, '(?:Jumlah|Total)\s+PPN(?!\s*BM)(?:\s*\([^)]*\))?');
+        $ppnbm = $this->amountAfter($lines, $flat, '(?:Jumlah|Total)\s+PPn?BM(?:\s*\([^)]*\))?');
+        $discount = $this->amountAfter($lines, $flat, 'Dikurangi\s+Potongan\s+Harga');
+        $advance = $this->amountAfter($lines, $flat, 'Dikurangi\s+Uang\s+Muka(?:\s+yang\s+telah\s+diterima)?');
 
         $items = $this->items($lines, $discount ?? '0.00', $advance ?? '0.00');
 
@@ -137,8 +137,24 @@ class EFakturPdfParser
     }
 
     /** Label boleh tidak ada; label yang ada tetapi nominalnya rusak wajib ditolak. */
-    private function amountAfter(string $flat, string $labelPattern): ?string
+    private function amountAfter(array $lines, string $flat, string $labelPattern): ?string
     {
+        foreach ($lines as $line) {
+            if (preg_match('/'.$labelPattern.'/iu', $line, $label, PREG_OFFSET_CAPTURE) === 1) {
+                $after = trim(substr($line, $label[0][1] + strlen($label[0][0])));
+                $after = ltrim($after, ":*)=\t ");
+                if ($after === '') {
+                    // Sel kosong pada tabel resmi (mis. "Dikurangi Uang Muka yang telah diterima" tanpa nominal).
+                    return null;
+                }
+                if (preg_match('/^(?:Rp\.?\s*)?([^\s]+)/iu', $after, $m) !== 1) {
+                    throw $this->failed();
+                }
+
+                return $this->amount($m[1]) ?? throw $this->failed();
+            }
+        }
+
         if (preg_match('/'.$labelPattern.'/iu', $flat, $label, PREG_OFFSET_CAPTURE) !== 1) {
             return null;
         }
@@ -164,8 +180,11 @@ class EFakturPdfParser
     {
         $start = 0;
         foreach ($lines as $i => $line) {
-            if (preg_match('/Termin\s*\(Rp\)/iu', $line) === 1) {
+            if (preg_match('/Termin(?:\s*\(Rp\))?/iu', $line) === 1) {
                 $start = $i + 1;
+                if (isset($lines[$start]) && trim($lines[$start]) === '(Rp)') {
+                    $start++;
+                }
                 break;
             }
         }
@@ -185,7 +204,7 @@ class EFakturPdfParser
             $line = $lines[$i];
 
             // akhir tabel: baris total (Harga Jual / ... *) atau label total lain
-            if (preg_match('/^Harga\s+Jual\s*\/.*(\*|Termin\s*$)/iu', $line) === 1
+            if (preg_match('/^Harga\s+Jual\s*\/\s*Penggantian\b/iu', $line) === 1
                 || preg_match('/^(Dikurangi|Dasar\s+Pengenaan|Jumlah\s+PPN|Total\s+PPN)/iu', $line) === 1) {
                 break;
             }
@@ -202,11 +221,11 @@ class EFakturPdfParser
                 continue;
             }
 
-            if (preg_match('/^([0-9]{1,3})\s+([A-Za-z0-9][A-Za-z0-9.\-\/]{1,24})\s+(.+)$/u', $line, $m) === 1) {
+            if (preg_match('/^([0-9]{1,3})\s+([A-Za-z0-9][A-Za-z0-9.\-\/]{1,24})(?:\s+(.+))?$/u', $line, $m) === 1) {
                 $flush();
-                $name = $m[3];
+                $name = $m[3] ?? '';
                 $rowAmount = null;
-                if (preg_match('/^(.*?)\s+'.self::AMOUNT.'$/u', $name, $n) === 1 && $this->looksMoney($n[2])) {
+                if ($name !== '' && preg_match('/^(.*?)\s+'.self::AMOUNT.'$/u', $name, $n) === 1 && $this->looksMoney($n[2])) {
                     $name = $n[1];
                     $rowAmount = $this->amount($n[2]) ?? throw $this->failed();
                 }

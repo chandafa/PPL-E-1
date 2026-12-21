@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\AuthenticateF1Token;
 use App\Services\Auth\F1Identity;
+use App\Services\EBilling\EBillingPdfParser;
+use App\Services\Tax\FileStore;
 use App\Services\Tax\TaxPaymentService;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -16,6 +18,30 @@ use Illuminate\Http\Request;
 class TaxPaymentController extends Controller
 {
     public function __construct(private readonly TaxPaymentService $service) {}
+
+    /** Ekstraksi PDF e-Billing untuk pratinjau/isi otomatis formulir pembayaran. */
+    public function extract(Request $request, FileStore $files, EBillingPdfParser $parser): JsonResponse
+    {
+        $binary = $files->readPdf(
+            $request->file('eBillingFile'),
+            'INVALID_PAYMENT',
+            'PDF e-Billing wajib diunggah dan harus berformat PDF',
+        );
+        $data = $parser->parse($binary);
+
+        return ApiResponse::ok([
+            'billingId' => $data->billingId,
+            'taxPeriod' => $data->taxPeriod,
+            'taxYear' => $data->taxYear,
+            'amountPaid' => $data->amountPaid,
+            'npwp' => $data->npwp,
+            'nama' => $data->nama,
+            'jenisPajak' => $data->jenisPajak,
+            'jenisSetoran' => $data->jenisSetoran,
+            'uraian' => $data->uraian,
+            'masaAktif' => $data->masaAktif,
+        ], 'Ekstraksi e-Billing berhasil');
+    }
 
     /** API-KE01-08 catat pembayaran (Draft/INCOMPLETE bila NTPN atau bukti belum ada). */
     public function store(Request $request): JsonResponse

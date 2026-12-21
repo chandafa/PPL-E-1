@@ -51,11 +51,16 @@ class GenerateSamplePdfs extends Command
                 ];
             }
             foreach (DemoDataset::paymentDocuments($invoiceIds) as $name => $document) {
-                $binary = FakeEFakturPdf::attachment($document['title'], $document['fields']);
-                $text = (new Parser)->parseContent($binary)->getText();
-                foreach ($document['fields'] as $value) {
-                    if (! str_contains($text, $value)) {
-                        throw new RuntimeException("Lampiran {$name} tidak terbaca lengkap.");
+                if (($document['type'] ?? null) === 'e-billing') {
+                    $binary = FakeEFakturPdf::ebilling($document['payment']);
+                    $validator->validateEBilling($binary, $document['payment']);
+                } else {
+                    $binary = FakeEFakturPdf::attachment($document['title'], $document['fields']);
+                    $text = (new Parser)->parseContent($binary)->getText();
+                    foreach ($document['fields'] as $value) {
+                        if (! str_contains($text, $value)) {
+                            throw new RuntimeException("Lampiran {$name} tidak terbaca lengkap.");
+                        }
                     }
                 }
                 $binaries[$name] = $binary;

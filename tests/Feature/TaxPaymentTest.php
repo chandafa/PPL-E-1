@@ -4,11 +4,13 @@ namespace Tests\Feature;
 
 use App\Models\PembayaranPajak;
 use App\Models\RiwayatPerubahanPembayaran;
+use Database\Seeders\Support\FakeEFakturPdf;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
+use Tests\Support\InvoiceScenarioSeeder;
 use Tests\TestCase;
 
 /** API-KE01-08 (catat pembayaran) dan API-KE01-11 (lengkapi menjadi Terkonfirmasi). */
@@ -20,7 +22,7 @@ class TaxPaymentTest extends TestCase
     {
         parent::setUp();
 
-        $this->seed(\Tests\Support\InvoiceScenarioSeeder::class);
+        $this->seed(InvoiceScenarioSeeder::class);
         $this->createFaktur('inv-demo-001'); // masa pajak 2026-11, PPN 11.000.000,00
     }
 
@@ -449,5 +451,33 @@ class TaxPaymentTest extends TestCase
 
         $this->patchMultipart(self::URI.'/'.$id, ['ntpn' => 'NTPN-SAME'], ['paymentProofFile' => $this->pdfUpload($this->simplePdf())])
             ->assertOk();
+    }
+
+    public function test_ekstraksi_pdf_ebilling_resmi_mengembalikan_data_billing(): void
+    {
+        $ebilling = FakeEFakturPdf::ebilling([
+            'billingId' => '0282 2927 9977 060',
+            'taxPeriod' => '2026-11',
+            'taxYear' => 2026,
+            'amountPaid' => '11000000.00',
+        ]);
+
+        $this->post('/api/ui/tax-payments/extractions', [
+            'eBillingFile' => $this->pdfUpload($ebilling, 'ebilling-resmi.pdf'),
+        ], $this->auth())
+            ->assertOk()
+            ->assertJsonPath('data.billingId', '0282 2927 9977 060')
+            ->assertJsonPath('data.taxPeriod', '2026-11')
+            ->assertJsonPath('data.taxYear', 2026)
+            ->assertJsonPath('data.amountPaid', '11000000.00');
+    }
+
+    public function test_ekstraksi_pdf_bukan_ebilling_ditolak_400(): void
+    {
+        $this->post('/api/ui/tax-payments/extractions', [
+            'eBillingFile' => $this->pdfUpload($this->simplePdf(), 'bukan-ebilling.pdf'),
+        ], $this->auth())
+            ->assertStatus(400)
+            ->assertJsonPath('errorCode', 'EXTRACTION_FAILED');
     }
 }

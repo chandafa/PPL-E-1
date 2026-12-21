@@ -47,8 +47,8 @@ class DemoFixtureWriter
             $attachments = [];
             foreach ($paymentFixtures as $payment) {
                 $attachments[$payment['billingId']] = [
-                    $this->upload(FakeEFakturPdf::attachment('e-Billing Demo', DemoDataset::paymentDocumentFields($payment))),
-                    isset($payment['ntpn']) ? $this->upload(FakeEFakturPdf::attachment('Bukti Pembayaran Demo', DemoDataset::paymentDocumentFields($payment, proof: true))) : null,
+                    $this->upload(FakeEFakturPdf::ebilling($payment)),
+                    isset($payment['ntpn']) ? $this->upload(FakeEFakturPdf::attachment('Bukti Pembayaran Pajak', DemoDataset::paymentDocumentFields($payment, proof: true))) : null,
                 ];
             }
             $counts = DB::transaction(function () use ($invoices, $payments, $prepared, $attachments, $fixtures, $paymentFixtures, $admin): array {
